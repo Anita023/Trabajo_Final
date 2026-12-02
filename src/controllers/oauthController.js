@@ -5,7 +5,7 @@ const oauthService = require('../services/oauthService');
 // Importamos la clase personalizada de errores.
 const AppError = require('../errors/AppError');
 
-// Configuración de seguridad de la cookie OAuth.
+// Configuración de seguridad de las cookies OAuth.
 const opcionesCookie = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
@@ -14,22 +14,31 @@ const opcionesCookie = {
     path: '/api/auth'
 };
 
-// Inicia la autenticación mediante Google.
-async function google(req, res, next) {
+// Configura las cabeceras de seguridad.
+function protegerRespuesta(res) {
+
+    res.set('Cache-Control', 'no-store');
+    res.set('Referrer-Policy', 'no-referrer');
+}
+
+// Función reutilizable para iniciar la autenticación OAuth.
+async function iniciarProveedor(proveedor, req, res, next) {
 
     try {
 
-        const resultado =
-            await oauthService.iniciarOAuth('google');
+        protegerRespuesta(res);
 
-        // Guardamos el estado en una cookie protegida.
+        const resultado =
+            await oauthService.iniciarOAuth(proveedor);
+
+        // Guardamos una cookie independiente por proveedor.
         res.cookie(
-            'oauth_state',
+            `oauth_state_${proveedor}`,
             resultado.state,
             opcionesCookie
         );
 
-        // Redireccionamos al usuario hacia Google.
+        // Redireccionamos al proveedor correspondiente.
         res.redirect(resultado.url);
 
     } catch (error) {
@@ -37,16 +46,21 @@ async function google(req, res, next) {
     }
 }
 
-// Procesa la respuesta de Google.
-async function googleCallback(req, res, next) {
+// Función reutilizable para procesar respuestas OAuth.
+async function procesarProveedor(proveedor, req, res, next) {
 
     try {
 
+        protegerRespuesta(res);
+
+        // Identificamos la cookie del proveedor.
+        const nombreCookie = `oauth_state_${proveedor}`;
+
         // Recuperamos el estado guardado en el navegador.
-        const estadoNavegador = req.cookies?.oauth_state;
+        const estadoNavegador = req.cookies?.[nombreCookie];
 
         // Eliminamos la cookie después de recuperarla.
-        res.clearCookie('oauth_state', {
+        res.clearCookie(nombreCookie, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
             sameSite: 'lax',
@@ -55,17 +69,76 @@ async function googleCallback(req, res, next) {
 
         // Validamos la respuesta del proveedor.
         const url = await oauthService.procesarCallback(
-            'google',
+            proveedor,
             req.query,
             estadoNavegador
         );
 
-        // Evitamos almacenar respuestas de autenticación.
-        res.set('Cache-Control', 'no-store');
-        res.set('Referrer-Policy', 'no-referrer');
-
-        // Redireccionamos con el código temporal.
+        // Redireccionamos con el resultado del proceso.
         res.redirect(url);
+
+    } catch (error) {
+        next(error);
+    }
+}
+
+// Inicia la autenticación mediante Google.
+async function google(req, res, next) {
+
+    return iniciarProveedor(
+        'google',
+        req,
+        res,
+        next
+    );
+}
+
+// Procesa la respuesta de Google.
+async function googleCallback(req, res, next) {
+
+    return procesarProveedor(
+        'google',
+        req,
+        res,
+        next
+    );
+}
+
+// Inicia la autenticación mediante Facebook.
+async function facebook(req, res, next) {
+
+    return iniciarProveedor(
+        'facebook',
+        req,
+        res,
+        next
+    );
+}
+
+// Procesa la respuesta de Facebook.
+async function facebookCallback(req, res, next) {
+
+    return procesarProveedor(
+        'facebook',
+        req,
+        res,
+        next
+    );
+}
+
+// Verifica el correo electrónico de una identidad OAuth.
+async function verificarCorreoOAuth(req, res, next) {
+
+    try {
+
+        protegerRespuesta(res);
+
+        // Enviamos los datos al servicio de verificación.
+        const resultado =
+            await oauthService.verificarCorreoOAuth(req.body);
+
+        // Devolvemos el código temporal de intercambio.
+        res.status(200).json(resultado);
 
     } catch (error) {
         next(error);
@@ -77,12 +150,12 @@ async function intercambiarCodigo(req, res, next) {
 
     try {
 
+        protegerRespuesta(res);
+
         const resultado =
             await oauthService.intercambiarCodigo(req.body);
 
-        // Evitamos almacenar respuestas con tokens.
-        res.set('Cache-Control', 'no-store');
-
+        // Devolvemos el token y los datos públicos.
         res.status(200).json(resultado);
 
     } catch (error) {
@@ -91,13 +164,44 @@ async function intercambiarCodigo(req, res, next) {
 }
 
 // Muestra el resultado del proceso OAuth.
-// Esta ruta permite realizar pruebas sin un frontend.
+// Permite realizar pruebas sin un frontend.
 function resultadoOAuth(req, res, next) {
 
     try {
 
-        const { code } = req.query;
+        protegerRespuesta(res);
 
+        const {
+            code,
+            solicitud,
+            requiereVerificacion
+        } = req.query;
+
+        // Comprobamos si se requiere verificar el correo.
+        if (requiereVerificacion === 'true') {
+
+            // Validamos el identificador de la solicitud.
+            if (
+                typeof solicitud !== 'string' ||
+                !/^[a-f0-9]{64}$/.test(solicitud)
+            ) {
+                throw new AppError(
+                    'Solicitud de verificación inválida',
+                    400
+                );
+            }
+
+            // Indicamos que debe comprobarse el correo.
+            return res.status(200).json({
+                mensaje: 'Revisa tu correo electrónico',
+                requiereVerificacion: true,
+                solicitud,
+                instrucciones:
+                    'Envía la solicitud y el código recibido en POST /api/auth/oauth/verificar-correo'
+            });
+        }
+
+        // Validamos el formato del código temporal.
         if (
             typeof code !== 'string' ||
             !/^[a-f0-9]{64}$/.test(code)
@@ -108,13 +212,12 @@ function resultadoOAuth(req, res, next) {
             );
         }
 
-        res.set('Cache-Control', 'no-store');
-        res.set('Referrer-Policy', 'no-referrer');
-
+        // Mostramos el resultado de la autenticación.
         res.status(200).json({
             mensaje: 'Autenticación OAuth completada',
             code,
-            instrucciones: 'Intercambia el código en POST /api/auth/oauth/token'
+            instrucciones:
+                'Intercambia el código en POST /api/auth/oauth/token'
         });
 
     } catch (error) {
@@ -126,6 +229,9 @@ function resultadoOAuth(req, res, next) {
 module.exports = {
     google,
     googleCallback,
+    facebook,
+    facebookCallback,
+    verificarCorreoOAuth,
     intercambiarCodigo,
     resultadoOAuth
 };
