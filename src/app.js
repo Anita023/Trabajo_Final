@@ -1,5 +1,45 @@
-app.use('/api/usuarios', auth, require('./routes/usuarioRoutes'));
-app.use('/api/usuarios', auth, require('./routes/usuarioRoutes'));
-app.use('/api/telefonos', auth, require('./routes/telefonoRoutes'));
-app.use('/api/redes-sociales', auth, require('./routes/redSocialRoutes'));
-app.use('/api/perfiles-sociales', auth, require('./routes/perfilRoutes'));
+
+// Importamos las dependencias.
+const express = require('express');
+const cors = require('cors');
+
+// Importamos las rutas de autenticación.
+const authRoutes = require('./routes/authRoutes');
+
+// Importamos el middleware de errores.
+const errorHandler = require('./middlewares/errorHandler');
+
+// Creamos la aplicación Express.
+const app = express();
+
+// Configuramos CORS.
+app.use(cors({
+    origin: process.env.CORS_ORIGIN || '*'
+}));
+
+// Permitimos recibir datos JSON.
+app.use(express.json());
+
+// Ruta principal del microservicio.
+app.get('/', (req, res) => {
+    res.json({
+        mensaje: 'Servicio de autenticación activo'
+    });
+});
+
+// Registramos las rutas de autenticación.
+app.use('/api/auth', authRoutes);
+
+// Manejo de rutas inexistentes.
+app.use((req, res) => {
+    res.status(404).json({
+        error: 'Ruta no encontrada',
+        detalles: []
+    });
+});
+
+// Middleware centralizado de errores.
+app.use(errorHandler);
+
+// Exportamos la aplicación.
+module.exports = app;
