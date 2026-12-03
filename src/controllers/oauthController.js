@@ -29,7 +29,7 @@ async function iniciarProveedor(proveedor, req, res, next) {
         protegerRespuesta(res);
 
         const resultado =
-            await oauthService.iniciarOAuth(proveedor);
+            await oauthService.iniciarOAuth(proveedor, req.query);
 
         // Guardamos una cookie independiente por proveedor.
         res.cookie(

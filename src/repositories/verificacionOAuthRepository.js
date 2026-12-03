@@ -30,6 +30,7 @@ async function crear(datos, db = sql) {
             correo,
             nombre,
             hash_codigo,
+            desafio,
             vence_en,
             intentos,
             usado
@@ -41,6 +42,7 @@ async function crear(datos, db = sql) {
             ${datos.correo},
             ${datos.nombre},
             ${datos.hashCodigo},
+            ${datos.desafio},
             CURRENT_TIMESTAMP + INTERVAL '15 minutes',
             0,
             false
@@ -56,6 +58,7 @@ async function crear(datos, db = sql) {
 // para evitar verificaciones simultáneas.
 async function buscarSolicitud(
     hashSolicitud,
+    desafio,
     db = sql
 ) {
 
@@ -67,11 +70,13 @@ async function buscarSolicitud(
             correo,
             nombre,
             hash_codigo,
+            desafio,
             intentos,
             usado,
             vence_en <= CURRENT_TIMESTAMP AS expirado
         FROM authentication.verificacion_oauth
         WHERE hash_solicitud = ${hashSolicitud}
+        AND desafio IS NOT DISTINCT FROM ${desafio}::text
         FOR UPDATE
     `;
 

@@ -1,6 +1,7 @@
 
 // Importamos la conexión a PostgreSQL.
 const sql = require('../config/db');
+const { leerInicio, hashVerificador, destinoAutorizado, construirRedirect } = require('../utils/retornoOAuth');
 
 // Importamos el modelo y la clase de errores.
 const Cuenta = require('../models/Cuenta');
@@ -47,7 +48,9 @@ function obtenerEstrategia(proveedor) {
 }
 
 // Inicia el proceso de autenticación OAuth.
-async function iniciarOAuth(proveedor) {
+async function iniciarOAuth(proveedor, consulta) {
+    const retorno = leerInicio(consulta);
+    destinoAutorizado(retorno.plataforma);
 
     const estrategia = obtenerEstrategia(proveedor);
 
@@ -57,7 +60,8 @@ async function iniciarOAuth(proveedor) {
     // Guardamos el estado temporal en PostgreSQL.
     await oauthRepository.crearEstado(
         state,
-        proveedor
+        proveedor,
+        retorno
     );
 
     return {
@@ -153,7 +157,7 @@ async function vincularCuenta(perfil, db) {
 }
 
 // Genera y almacena un código temporal de intercambio.
-async function crearCodigoIntercambio(cuentaId, db) {
+async function crearCodigoIntercambio(cuentaId, desafio, db) {
 
     const codigoTemporal = generarCodigoOAuth();
 
@@ -161,34 +165,11 @@ async function crearCodigoIntercambio(cuentaId, db) {
     await oauthRepository.crearCodigoOAuth(
         hashCodigo(codigoTemporal),
         cuentaId,
+        desafio,
         db
     );
 
     return codigoTemporal;
-}
-
-// Construye la URL de redireccionamiento.
-function construirRedirect(datos) {
-
-    const redirectUrl = new URL(
-        process.env.APP_REDIRECT_URL
-    );
-
-    // Eliminamos parámetros anteriores.
-    redirectUrl.searchParams.delete('code');
-    redirectUrl.searchParams.delete('solicitud');
-    redirectUrl.searchParams.delete('requiereVerificacion');
-
-    // Agregamos los parámetros correspondientes.
-    for (const [clave, valor] of Object.entries(datos)) {
-
-        redirectUrl.searchParams.set(
-            clave,
-            String(valor)
-        );
-    }
-
-    return redirectUrl.toString();
 }
 
 // Procesa la respuesta del proveedor OAuth.
@@ -226,6 +207,16 @@ async function procesarCallback(
     }
 
     // Controlamos la cancelación de la autenticación.
+    // Solo redirigimos errores después de validar la cookie y consumir el state.
+    try {
+        return await finalizarCallback(proveedor, code, error, estadoValido);
+    } catch (fallo) {
+        if (estadoValido.plataforma === null || !(fallo instanceof AppError) || fallo.status >= 500) throw fallo;
+        return construirRedirect(estadoValido.plataforma, { error: error ? 'cancelado' : 'acceso_incompleto' });
+    }
+}
+
+async function finalizarCallback(proveedor, code, error, retorno) {
     if (error) {
         throw new AppError(
             'Autenticación cancelada o rechazada',
@@ -268,12 +259,13 @@ async function procesarCallback(
 
         const resultado =
             await verificacionOAuthService.iniciarVerificacion(
-                perfil
+                perfil,
+                retorno.desafio
             );
 
         // Redireccionamos con la solicitud de verificación.
         // No enviamos el código del correo ni un JWT.
-        return construirRedirect({
+        return construirRedirect(retorno.plataforma, {
             requiereVerificacion: true,
             solicitud: resultado.solicitud
         });
@@ -292,12 +284,13 @@ async function procesarCallback(
 
             return crearCodigoIntercambio(
                 cuenta.id,
+                retorno.desafio,
                 db
             );
         });
 
         // Redireccionamos únicamente con el código temporal.
-        return construirRedirect({
+        return construirRedirect(retorno.plataforma, {
             code: codigoTemporal
         });
 
@@ -346,6 +339,7 @@ async function verificarCorreoOAuth(datos = {}) {
             // Generamos el código temporal de intercambio.
             const codigoTemporal = await crearCodigoIntercambio(
                 cuenta.id,
+                verificacion.desafio,
                 db
             );
 
@@ -382,7 +376,7 @@ async function verificarCorreoOAuth(datos = {}) {
 // Intercambia el código temporal por un token JWT.
 async function intercambiarCodigo(datos = {}) {
 
-    const { code } = datos;
+    const { code, verificador } = datos || {};
 
     // Validamos el formato del código temporal.
     if (
@@ -400,6 +394,7 @@ async function intercambiarCodigo(datos = {}) {
 
         const registro = await oauthRepository.consumirCodigoOAuth(
             hashCodigo(code),
+            hashVerificador(verificador),
             db
         );
 

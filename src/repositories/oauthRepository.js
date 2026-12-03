@@ -2,18 +2,22 @@
 const sql = require('../config/db');
 
 // Guarda un estado OAuth con una duración de 10 minutos.
-async function crearEstado(state, proveedor, db = sql) {
+async function crearEstado(state, proveedor, retorno, db = sql) {
 
     await db`
         INSERT INTO authentication.oauth_state (
             state,
             proveedor,
+            plataforma,
+            desafio,
             vence_en,
             usado
         )
         VALUES (
             ${state},
             ${proveedor},
+            ${retorno.plataforma},
+            ${retorno.desafio},
             CURRENT_TIMESTAMP + INTERVAL '10 minutes',
             false
         )
@@ -30,10 +34,10 @@ async function consumirEstado(state, proveedor, db = sql) {
         AND proveedor = ${proveedor}
         AND usado = false
         AND vence_en > CURRENT_TIMESTAMP
-        RETURNING state
+        RETURNING plataforma, desafio
     `;
 
-    return rows.length > 0;
+    return rows[0] || null;
 }
 
 // Busca una identidad registrada mediante Google o Facebook.
@@ -112,6 +116,7 @@ async function verificarCuentaOAuth(id, db = sql) {
 async function crearCodigoOAuth(
     hashCodigo,
     cuentaId,
+    desafio,
     db = sql
 ) {
 
@@ -119,12 +124,14 @@ async function crearCodigoOAuth(
         INSERT INTO authentication.codigo_oauth (
             hash_codigo,
             cuenta_id,
+            desafio,
             vence_en,
             usado
         )
         VALUES (
             ${hashCodigo},
             ${cuentaId},
+            ${desafio},
             CURRENT_TIMESTAMP + INTERVAL '5 minutes',
             false
         )
@@ -133,12 +140,13 @@ async function crearCodigoOAuth(
 
 // Consume el código temporal de forma atómica.
 // Impide que el mismo código sea utilizado dos veces.
-async function consumirCodigoOAuth(hashCodigo, db = sql) {
+async function consumirCodigoOAuth(hashCodigo, desafio, db = sql) {
 
     const rows = await db`
         UPDATE authentication.codigo_oauth
         SET usado = true
         WHERE hash_codigo = ${hashCodigo}
+        AND desafio IS NOT DISTINCT FROM ${desafio}::text
         AND usado = false
         AND vence_en > CURRENT_TIMESTAMP
         RETURNING cuenta_id

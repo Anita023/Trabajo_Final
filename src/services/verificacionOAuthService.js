@@ -1,6 +1,7 @@
 
 // Importamos las dependencias.
 const crypto = require('crypto');
+const { hashVerificador } = require('../utils/retornoOAuth');
 
 // Importamos la conexión a PostgreSQL.
 const sql = require('../config/db');
@@ -23,7 +24,7 @@ const {
 } = require('../utils/codigo');
 
 // Inicia la verificación del correo de una identidad OAuth.
-async function iniciarVerificacion(perfil) {
+async function iniciarVerificacion(perfil, desafio) {
 
     // Validamos la información recibida del proveedor.
     if (
@@ -79,6 +80,7 @@ async function iniciarVerificacion(perfil) {
 
         // Guardamos únicamente los hashes.
         await verificacionOAuthRepository.crear({
+            desafio,
             hashSolicitud: hashCodigo(solicitud),
             proveedor: perfil.proveedor,
             proveedorId: perfil.proveedorId,
@@ -108,7 +110,7 @@ async function iniciarVerificacion(perfil) {
 // Debe ejecutarse dentro de una transacción.
 async function comprobarCodigo(datos, db) {
 
-    const { solicitud, codigo } = datos || {};
+    const { solicitud, codigo, verificador } = datos || {};
 
     // Validamos el formato de los datos recibidos.
     if (
@@ -127,6 +129,7 @@ async function comprobarCodigo(datos, db) {
     const registro =
         await verificacionOAuthRepository.buscarSolicitud(
             hashCodigo(solicitud),
+            hashVerificador(verificador),
             db
         );
 
@@ -212,6 +215,7 @@ async function comprobarCodigo(datos, db) {
 
     // Devolvemos la identidad con el correo comprobado.
     return {
+        desafio: registro.desafio,
         perfil: {
             proveedor: registro.proveedor,
             proveedorId: registro.proveedor_id,
