@@ -3,6 +3,10 @@
 const express = require('express');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
+const {
+    cargarOrigenesPermitidos,
+    crearValidadorOrigen
+} = require('./config/cors');
 
 // Importamos las rutas de autenticación.
 const authRoutes = require('./routes/authRoutes');
@@ -10,13 +14,22 @@ const oauthRoutes = require('./routes/oauthRoutes');
 
 // Importamos el middleware de errores.
 const errorHandler = require('./middlewares/errorHandler');
+const securityHeaders = require('./middlewares/securityHeaders');
 
 // Creamos la aplicación Express.
 const app = express();
+app.disable('x-powered-by');
 
 // Configuramos CORS.
+app.use(securityHeaders);
+
 app.use(cors({
-    origin: process.env.CORS_ORIGIN || '*'
+    origin: crearValidadorOrigen(
+        cargarOrigenesPermitidos(
+            process.env.CORS_ORIGINS,
+            process.env.NODE_ENV
+        )
+    )
 }));
 
 // Permitimos recibir datos JSON.

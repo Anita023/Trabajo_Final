@@ -1,5 +1,6 @@
 
 const AppError = require('../errors/AppError');
+const { callbackAutorizado } = require('../utils/retornoOAuth');
 
 // Estrategia de autenticación mediante Facebook OAuth.
 class FacebookStrategy {
@@ -22,10 +23,11 @@ class FacebookStrategy {
             !this.#clienteId ||
             !this.#clienteSecret ||
             !this.#callbackUrl ||
-            !this.#version
+            !this.#version ||
+            !callbackAutorizado('facebook', this.#callbackUrl)
         ) {
             throw new AppError(
-                'Configuración de Facebook incompleta',
+                'Configuración de Facebook incompleta o callback no autorizado',
                 500
             );
         }

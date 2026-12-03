@@ -5,9 +5,20 @@ function esHexadecimal(valor) {
     return typeof valor === 'string' && /^[a-f0-9]{64}$/.test(valor);
 }
 
+function permitirPostmanLocal() {
+    return process.env.NODE_ENV === 'development' &&
+        process.env.OAUTH_ALLOW_LEGACY_POSTMAN === 'true';
+}
+
 function leerInicio({ plataforma, desafio } = {}) {
-    // Postman conserva el retorno de pruebas cuando omite ambos campos.
-    if (plataforma === undefined && desafio === undefined) return { plataforma: null, desafio: null };
+    if (
+        plataforma === undefined &&
+        desafio === undefined &&
+        permitirPostmanLocal()
+    ) {
+        return { plataforma: null, desafio: null };
+    }
+
     if (!['android', 'web'].includes(plataforma) || !esHexadecimal(desafio)) {
         throw new AppError('Plataforma o desafío OAuth inválido', 400);
     }
@@ -15,10 +26,35 @@ function leerInicio({ plataforma, desafio } = {}) {
 }
 
 function hashVerificador(verificador) {
-    if (verificador === undefined) return null;
+    if (verificador === undefined && permitirPostmanLocal()) return null;
     if (!esHexadecimal(verificador)) throw new AppError('Verificador OAuth inválido', 400);
     // El cliente genera el mismo SHA-256 sobre el texto del verificador.
     return createHash('sha256').update(verificador, 'utf8').digest('hex');
+}
+
+function callbackAutorizado(proveedor, valor) {
+    const rutas = {
+        google: '/api/auth/google/callback',
+        facebook: '/api/auth/facebook/callback'
+    };
+    const ruta = rutas[proveedor];
+    if (!ruta || typeof valor !== 'string') return false;
+
+    try {
+        const url = new URL(valor);
+        if (url.pathname !== ruta || url.username || url.password ||
+            url.search || url.hash) return false;
+
+        if (process.env.NODE_ENV === 'production') {
+            return valor ===
+                `https://personal-autenticacion.onrender.com${ruta}`;
+        }
+
+        return ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) &&
+            url.protocol === 'http:';
+    } catch {
+        return false;
+    }
 }
 
 function destinoAutorizado(plataforma) {
@@ -26,17 +62,41 @@ function destinoAutorizado(plataforma) {
         if (plataforma === 'android') {
             const destino = process.env.APP_REDIRECT_ANDROID_URL;
             if (destino === 'frontend-personal://oauth-retorno') return new URL(destino);
-        } else if (plataforma === 'web' || plataforma === null) {
-            const web = plataforma === 'web';
-            const valor = web
-                ? process.env.APP_REDIRECT_WEB_URL
-                : process.env.APP_REDIRECT_URL || 'https://personal-autenticacion.onrender.com/api/auth/oauth/resultado';
+        } else if (plataforma === 'web') {
+            const valor = process.env.APP_REDIRECT_WEB_URL;
             const url = new URL(valor);
-            const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-            const protocoloValido = url.protocol === 'https:' || (local && url.protocol === 'http:');
-            const ruta = web ? '/oauth-retorno' : '/api/auth/oauth/resultado';
-            if (protocoloValido && url.pathname === ruta && !url.username &&
-                !url.password && !url.search && !url.hash) return url;
+            const esLoopback = ['localhost', '127.0.0.1', '[::1]']
+                .includes(url.hostname);
+            const destinoValido = process.env.NODE_ENV === 'production'
+                ? valor === 'https://frontend-personal-gamma.vercel.app/oauth-retorno'
+                : esLoopback && url.protocol === 'http:';
+
+            if (
+                destinoValido &&
+                url.pathname === '/oauth-retorno' &&
+                !url.username &&
+                !url.password &&
+                !url.search &&
+                !url.hash
+            ) {
+                return url;
+            }
+        } else if (plataforma === null && permitirPostmanLocal()) {
+            const url = new URL(process.env.APP_REDIRECT_URL);
+            const esLoopback = ['localhost', '127.0.0.1', '[::1]']
+                .includes(url.hostname);
+
+            if (
+                esLoopback &&
+                url.protocol === 'http:' &&
+                url.pathname === '/api/auth/oauth/resultado' &&
+                !url.username &&
+                !url.password &&
+                !url.search &&
+                !url.hash
+            ) {
+                return url;
+            }
         }
     } catch {
         // Evita exponer la configuración inválida en la respuesta.
@@ -50,4 +110,10 @@ function construirRedirect(plataforma, datos) {
     return url.toString();
 }
 
-module.exports = { leerInicio, hashVerificador, destinoAutorizado, construirRedirect };
+module.exports = {
+    leerInicio,
+    hashVerificador,
+    callbackAutorizado,
+    destinoAutorizado,
+    construirRedirect
+};

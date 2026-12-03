@@ -3,6 +3,7 @@ const { OAuth2Client } = require('google-auth-library');
 
 // Importamos nuestra clase personalizada de errores.
 const AppError = require('../errors/AppError');
+const { callbackAutorizado } = require('../utils/retornoOAuth');
 
 // Estrategia de autenticación mediante Google OAuth.
 class GoogleStrategy {
@@ -11,6 +12,12 @@ class GoogleStrategy {
     #cliente;
 
     constructor() {
+        if (!callbackAutorizado('google', process.env.GOOGLE_CALLBACK_URL)) {
+            throw new AppError(
+                'Callback de Google sin configurar o no autorizado',
+                500
+            );
+        }
 
         this.#cliente = new OAuth2Client(
             process.env.GOOGLE_CLIENT_ID,
