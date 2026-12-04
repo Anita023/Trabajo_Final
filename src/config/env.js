@@ -1,5 +1,6 @@
 // Cargamos las variables de entorno.
 require('dotenv').config();
+const { cargarOrigenesPermitidos } = require('./cors');
 
 // Configuración del microservicio de reportes.
 const config = {
@@ -16,7 +17,7 @@ const config = {
         'http://localhost:3000'
     ).replace(/\/+$/, ''),
 
-    corsOrigin: process.env.CORS_ORIGIN || '*',
+    origenesCors: cargarOrigenesPermitidos(process.env),
 
     timeout: 15000
 };

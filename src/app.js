@@ -1,6 +1,6 @@
 // Importamos las dependencias.
 const express = require('express');
-const cors = require('cors');
+const { crearCors } = require('./config/cors');
 
 // Importamos la configuración.
 const config = require('./config/env');
@@ -21,8 +21,9 @@ const app = express();
 app.use(registrarActividad(['/api/reportes']));
 
 // Configuramos los permisos de acceso.
-app.use(cors({
-    origin: config.corsOrigin
+app.use(crearCors(config.origenesCors, {
+    methods: ['GET', 'HEAD', 'OPTIONS'],
+    exposedHeaders: ['Content-Disposition']
 }));
 
 // Permitimos recibir datos en formato JSON.
