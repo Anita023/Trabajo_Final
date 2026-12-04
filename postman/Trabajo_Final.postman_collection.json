@@ -1,0 +1,4179 @@
+{
+  "info": {
+    "name": "Trabajo Final · Gestión de personal",
+    "description": "Ejecuta solicitudes individuales siguiendo el README. Salvo los GET de estado, habilita las pruebas únicamente con servicios locales, una base aislada y un buzón de prueba. La limpieza tiene una confirmación adicional.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Estado de los microservicios",
+      "item": [
+        {
+          "name": "Consultar estado de Autenticación",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Consultar estado de Gestión",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{gestionUrl}}/",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Consultar estado de Reportes",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{reportesUrl}}/",
+              "host": [
+                "{{reportesUrl}}"
+              ],
+              "path": [
+                ""
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.servicio).to.equal(\"srv-reportes\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Registro y autenticación por correo",
+      "item": [
+        {
+          "name": "Registrar cuenta ficticia",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/registro",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "registro"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correoPrueba}}\",\n  \"password\": \"{{passwordPrueba}}\",\n  \"nombre\": \"Cuenta de prueba Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"correoPrueba\",\"passwordPrueba\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }",
+                  "const plantilla = JSON.parse(pm.request.body.raw);",
+                  "for (const valor of Object.values(plantilla)) {",
+                  "  const variable = typeof valor === \"string\" && valor.match(/^\\{\\{(\\w+)\\}\\}$/);",
+                  "  if (variable) {",
+                  "    const dato = pm.environment.get(variable[1]);",
+                  "    pm.variables.set(variable[1], JSON.stringify(dato).slice(1, -1));",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(String(datos.cuenta.id)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(datos.cuenta.correo).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.cuenta.nombre).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.cuenta.verificada).to.be.a(\"boolean\");",
+                  "    pm.expect(datos.cuenta).not.to.have.property(\"password_hash\");",
+                  "    pm.environment.set(\"cuentaId\", String(datos.cuenta.id));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reenviar código de verificación",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/reenviar-verificacion",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "reenviar-verificacion"
+              ]
+            },
+            "description": "Opcional. Usa el último código recibido.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correoPrueba}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"correoPrueba\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }",
+                  "const plantilla = JSON.parse(pm.request.body.raw);",
+                  "for (const valor of Object.values(plantilla)) {",
+                  "  const variable = typeof valor === \"string\" && valor.match(/^\\{\\{(\\w+)\\}\\}$/);",
+                  "  if (variable) {",
+                  "    const dato = pm.environment.get(variable[1]);",
+                  "    pm.variables.set(variable[1], JSON.stringify(dato).slice(1, -1));",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Verificar cuenta por correo",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/verificar",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "verificar"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correoPrueba}}\",\n  \"codigo\": \"{{codigoVerificacion}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"correoPrueba\",\"codigoVerificacion\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }",
+                  "const plantilla = JSON.parse(pm.request.body.raw);",
+                  "for (const valor of Object.values(plantilla)) {",
+                  "  const variable = typeof valor === \"string\" && valor.match(/^\\{\\{(\\w+)\\}\\}$/);",
+                  "  if (variable) {",
+                  "    const dato = pm.environment.get(variable[1]);",
+                  "    pm.variables.set(variable[1], JSON.stringify(dato).slice(1, -1));",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(String(datos.cuenta.id)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(datos.cuenta.correo).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.cuenta.nombre).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.cuenta.verificada).to.be.a(\"boolean\");",
+                  "    pm.expect(datos.cuenta).not.to.have.property(\"password_hash\");",
+                  "    pm.expect(datos.cuenta.verificada).to.equal(true);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Iniciar sesión y guardar JWT",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/login",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correoPrueba}}\",\n  \"password\": \"{{passwordPrueba}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"correoPrueba\",\"passwordPrueba\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }",
+                  "const plantilla = JSON.parse(pm.request.body.raw);",
+                  "for (const valor of Object.values(plantilla)) {",
+                  "  const variable = typeof valor === \"string\" && valor.match(/^\\{\\{(\\w+)\\}\\}$/);",
+                  "  if (variable) {",
+                  "    const dato = pm.environment.get(variable[1]);",
+                  "    pm.variables.set(variable[1], JSON.stringify(dato).slice(1, -1));",
+                  "  }",
+                  "}",
+                  "pm.environment.set(\"token\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(String(datos.cuenta.id)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(datos.cuenta.correo).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.cuenta.nombre).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.cuenta.verificada).to.be.a(\"boolean\");",
+                  "    pm.expect(datos.cuenta).not.to.have.property(\"password_hash\");",
+                  "    pm.expect(datos.token).to.match(/^[^.]+\\.[^.]+\\.[^.]+$/);",
+                  "    pm.environment.set(\"token\", String(datos.token));",
+                  "    pm.environment.set(\"cuentaId\", String(datos.cuenta.id));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Consultar perfil autenticado",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/perfil",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "perfil"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(String(datos.id)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(datos.correo).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.nombre).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.verificada).to.be.a(\"boolean\");",
+                  "    pm.expect(datos).not.to.have.property(\"password_hash\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Autenticación Google OAuth",
+      "item": [
+        {
+          "name": "Inspeccionar inicio con Google y PKCE",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/google?plataforma={{oauthPlataforma}}&desafio={{oauthDesafio}}",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "google"
+              ],
+              "query": [
+                {
+                  "key": "plataforma",
+                  "value": "{{oauthPlataforma}}"
+                },
+                {
+                  "key": "desafio",
+                  "value": "{{oauthDesafio}}"
+                }
+              ]
+            },
+            "description": "Inspección local opcional del 302. Para completar OAuth, inicia el flujo desde el cliente en el navegador y conserva allí la cookie de estado."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"oauthPlataforma\",\"oauthDesafio\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 302\", () => pm.response.to.have.status(302));",
+                  "if (pm.response.code === 302) {",
+                  "  pm.test(\"Redirección OAuth\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Location\")).to.be.a(\"string\").and.not.empty;",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Callback de Google · referencia del navegador",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/google/callback?code={{oauthCodigoProveedor}}&state={{oauthEstado}}",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "google",
+                "callback"
+              ],
+              "query": [
+                {
+                  "key": "code",
+                  "value": "{{oauthCodigoProveedor}}"
+                },
+                {
+                  "key": "state",
+                  "value": "{{oauthEstado}}"
+                }
+              ]
+            },
+            "description": "Invocado automáticamente por el proveedor en el navegador que inició el flujo. code es el código del proveedor, distinto del código temporal devuelto al cliente. Postman omite este envío."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "console.warn(\"El proveedor invoca este callback en el navegador que conserva la cookie OAuth.\"); pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 302\", () => pm.response.to.have.status(302));",
+                  "if (pm.response.code === 302) {",
+                  "  pm.test(\"Redirección OAuth\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Location\")).to.be.a(\"string\").and.not.empty;",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Inicio con Google · variante heredada local",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/google",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "google"
+              ]
+            },
+            "description": "Solo en desarrollo local con OAUTH_ALLOW_LEGACY_POSTMAN=true. Usa el navegador desde el inicio si necesitas conservar la cookie. Postman solo comprueba el 302."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "if (pm.environment.get(\"oauthVerificador\")) { console.warn(\"Usa esta variante solo para el flujo legado local sin verificador.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 302\", () => pm.response.to.have.status(302));",
+                  "if (pm.response.code === 302) {",
+                  "  pm.test(\"Redirección OAuth\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Location\")).to.be.a(\"string\").and.not.empty;",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Consultar resultado local con código · ambos proveedores",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/oauth/resultado?code={{oauthCodigoTemporal}}",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "oauth",
+                "resultado"
+              ],
+              "query": [
+                {
+                  "key": "code",
+                  "value": "{{oauthCodigoTemporal}}"
+                }
+              ]
+            },
+            "description": "Inspecciona la respuesta JSON del destino heredado local cuando hay código temporal."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"oauthCodigoTemporal\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.code).to.match(/^[a-f0-9]{64}$/);",
+                  "    pm.expect(datos.instrucciones).to.be.a(\"string\").and.not.empty;",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Consultar resultado local con solicitud · ambos proveedores",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/oauth/resultado?requiereVerificacion=true&solicitud={{oauthSolicitud}}",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "oauth",
+                "resultado"
+              ],
+              "query": [
+                {
+                  "key": "requiereVerificacion",
+                  "value": "true"
+                },
+                {
+                  "key": "solicitud",
+                  "value": "{{oauthSolicitud}}"
+                }
+              ]
+            },
+            "description": "Inspecciona la respuesta del destino heredado local cuando se requiere verificar el correo."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"oauthSolicitud\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.solicitud).to.match(/^[a-f0-9]{64}$/);",
+                  "    pm.expect(datos.instrucciones).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.requiereVerificacion).to.equal(true);",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Verificar correo OAuth · ambos proveedores",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/oauth/verificar-correo",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "oauth",
+                "verificar-correo"
+              ]
+            },
+            "description": "Ejecuta solo si el flujo solicitó verificación de correo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"solicitud\": \"{{oauthSolicitud}}\",\n  \"codigo\": \"{{codigoVerificacion}}\",\n  \"verificador\": \"{{oauthVerificador}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"oauthSolicitud\",\"codigoVerificacion\",\"oauthVerificador\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }",
+                  "const plantilla = JSON.parse(pm.request.body.raw);",
+                  "for (const valor of Object.values(plantilla)) {",
+                  "  const variable = typeof valor === \"string\" && valor.match(/^\\{\\{(\\w+)\\}\\}$/);",
+                  "  if (variable) {",
+                  "    const dato = pm.environment.get(variable[1]);",
+                  "    pm.variables.set(variable[1], JSON.stringify(dato).slice(1, -1));",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.code).to.match(/^[a-f0-9]{64}$/);",
+                  "    pm.environment.set(\"oauthCodigoTemporal\", String(datos.code));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Canjear código OAuth por JWT · ambos proveedores",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/oauth/token",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "oauth",
+                "token"
+              ]
+            },
+            "description": "Usa el código temporal de un solo uso y, para PKCE, el verificador original del cliente.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{oauthCodigoTemporal}}\",\n  \"verificador\": \"{{oauthVerificador}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"oauthCodigoTemporal\",\"oauthVerificador\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }",
+                  "const plantilla = JSON.parse(pm.request.body.raw);",
+                  "for (const valor of Object.values(plantilla)) {",
+                  "  const variable = typeof valor === \"string\" && valor.match(/^\\{\\{(\\w+)\\}\\}$/);",
+                  "  if (variable) {",
+                  "    const dato = pm.environment.get(variable[1]);",
+                  "    pm.variables.set(variable[1], JSON.stringify(dato).slice(1, -1));",
+                  "  }",
+                  "}",
+                  "pm.environment.set(\"token\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(String(datos.cuenta.id)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(datos.cuenta.correo).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.cuenta.nombre).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.cuenta.verificada).to.be.a(\"boolean\");",
+                  "    pm.expect(datos.cuenta).not.to.have.property(\"password_hash\");",
+                  "    pm.expect(datos.token).to.match(/^[^.]+\\.[^.]+\\.[^.]+$/);",
+                  "    pm.environment.set(\"token\", String(datos.token));",
+                  "    pm.environment.set(\"cuentaId\", String(datos.cuenta.id));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Verificar correo OAuth · legado local",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/oauth/verificar-correo",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "oauth",
+                "verificar-correo"
+              ]
+            },
+            "description": "Ejecuta solo si el flujo solicitó verificación de correo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"solicitud\": \"{{oauthSolicitud}}\",\n  \"codigo\": \"{{codigoVerificacion}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"oauthSolicitud\",\"codigoVerificacion\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }",
+                  "const plantilla = JSON.parse(pm.request.body.raw);",
+                  "for (const valor of Object.values(plantilla)) {",
+                  "  const variable = typeof valor === \"string\" && valor.match(/^\\{\\{(\\w+)\\}\\}$/);",
+                  "  if (variable) {",
+                  "    const dato = pm.environment.get(variable[1]);",
+                  "    pm.variables.set(variable[1], JSON.stringify(dato).slice(1, -1));",
+                  "  }",
+                  "}",
+                  "if (pm.environment.get(\"oauthVerificador\")) { console.warn(\"Usa esta variante solo para el flujo legado local sin verificador.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.code).to.match(/^[a-f0-9]{64}$/);",
+                  "    pm.environment.set(\"oauthCodigoTemporal\", String(datos.code));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Canjear código OAuth por JWT · legado local",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/oauth/token",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "oauth",
+                "token"
+              ]
+            },
+            "description": "Usa el código temporal de un solo uso y, para PKCE, el verificador original del cliente.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{oauthCodigoTemporal}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"oauthCodigoTemporal\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }",
+                  "const plantilla = JSON.parse(pm.request.body.raw);",
+                  "for (const valor of Object.values(plantilla)) {",
+                  "  const variable = typeof valor === \"string\" && valor.match(/^\\{\\{(\\w+)\\}\\}$/);",
+                  "  if (variable) {",
+                  "    const dato = pm.environment.get(variable[1]);",
+                  "    pm.variables.set(variable[1], JSON.stringify(dato).slice(1, -1));",
+                  "  }",
+                  "}",
+                  "if (pm.environment.get(\"oauthVerificador\")) { console.warn(\"Usa esta variante solo para el flujo legado local sin verificador.\"); pm.execution.skipRequest(); }",
+                  "pm.environment.set(\"token\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(String(datos.cuenta.id)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(datos.cuenta.correo).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.cuenta.nombre).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.cuenta.verificada).to.be.a(\"boolean\");",
+                  "    pm.expect(datos.cuenta).not.to.have.property(\"password_hash\");",
+                  "    pm.expect(datos.token).to.match(/^[^.]+\\.[^.]+\\.[^.]+$/);",
+                  "    pm.environment.set(\"token\", String(datos.token));",
+                  "    pm.environment.set(\"cuentaId\", String(datos.cuenta.id));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Autenticación Facebook OAuth",
+      "item": [
+        {
+          "name": "Inspeccionar inicio con Facebook y PKCE",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/facebook?plataforma={{oauthPlataforma}}&desafio={{oauthDesafio}}",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "facebook"
+              ],
+              "query": [
+                {
+                  "key": "plataforma",
+                  "value": "{{oauthPlataforma}}"
+                },
+                {
+                  "key": "desafio",
+                  "value": "{{oauthDesafio}}"
+                }
+              ]
+            },
+            "description": "Inspección local opcional del 302. Para completar OAuth, inicia el flujo desde el cliente en el navegador y conserva allí la cookie de estado."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"oauthPlataforma\",\"oauthDesafio\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 302\", () => pm.response.to.have.status(302));",
+                  "if (pm.response.code === 302) {",
+                  "  pm.test(\"Redirección OAuth\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Location\")).to.be.a(\"string\").and.not.empty;",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Callback de Facebook · referencia del navegador",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/facebook/callback?code={{oauthCodigoProveedor}}&state={{oauthEstado}}",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "facebook",
+                "callback"
+              ],
+              "query": [
+                {
+                  "key": "code",
+                  "value": "{{oauthCodigoProveedor}}"
+                },
+                {
+                  "key": "state",
+                  "value": "{{oauthEstado}}"
+                }
+              ]
+            },
+            "description": "Invocado automáticamente por el proveedor en el navegador que inició el flujo. code es el código del proveedor, distinto del código temporal devuelto al cliente. Postman omite este envío."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "console.warn(\"El proveedor invoca este callback en el navegador que conserva la cookie OAuth.\"); pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 302\", () => pm.response.to.have.status(302));",
+                  "if (pm.response.code === 302) {",
+                  "  pm.test(\"Redirección OAuth\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Location\")).to.be.a(\"string\").and.not.empty;",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Inicio con Facebook · variante heredada local",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/facebook",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "facebook"
+              ]
+            },
+            "description": "Solo en desarrollo local con OAUTH_ALLOW_LEGACY_POSTMAN=true. Usa el navegador desde el inicio si necesitas conservar la cookie. Postman solo comprueba el 302."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "if (pm.environment.get(\"oauthVerificador\")) { console.warn(\"Usa esta variante solo para el flujo legado local sin verificador.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 302\", () => pm.response.to.have.status(302));",
+                  "if (pm.response.code === 302) {",
+                  "  pm.test(\"Redirección OAuth\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Location\")).to.be.a(\"string\").and.not.empty;",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": [],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ],
+      "description": "Las solicitudes comunes de resultado, verificación y canje están en la carpeta 3 y sirven para ambos proveedores."
+    },
+    {
+      "name": "5. CRUD de personas",
+      "item": [
+        {
+          "name": "Crear persona ficticio",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gestionUrl}}/api/usuarios",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Persona\",\n  \"apellido\": \"Ejemplo Postman\",\n  \"fechaNacimiento\": \"1994-03-12\",\n  \"ciudad\": \"Ciudad Ejemplo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }",
+                  "pm.environment.set(\"usuarioId\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(String(datos.id)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(datos.nombre).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.apellido).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.fechaNacimiento).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.ciudad).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.edad).to.be.a(\"number\");",
+                  "    pm.environment.set(\"usuarioId\", String(datos.id));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Listar colección de persona",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{gestionUrl}}/api/usuarios",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    pm.expect(respuesta).to.be.an(\"array\");",
+                  "    for (const datos of respuesta) {",
+                  "      pm.expect(String(datos.id)).to.match(/^[1-9]\\d*$/);",
+                  "      pm.expect(datos.nombre).to.be.a(\"string\").and.not.empty;",
+                  "      pm.expect(datos.apellido).to.be.a(\"string\").and.not.empty;",
+                  "      pm.expect(datos.fechaNacimiento).to.be.a(\"string\").and.not.empty;",
+                  "      pm.expect(datos.ciudad).to.be.a(\"string\").and.not.empty;",
+                  "      pm.expect(datos.edad).to.be.a(\"number\");",
+                  "    }",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Listar personas con teléfonos y perfiles",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{gestionUrl}}/api/usuarios/completo",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "completo"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    pm.expect(respuesta).to.be.an(\"array\");",
+                  "    for (const datos of respuesta) {",
+                  "      pm.expect(String(datos.id)).to.match(/^[1-9]\\d*$/);",
+                  "      pm.expect(datos.nombre).to.be.a(\"string\").and.not.empty;",
+                  "      pm.expect(datos.apellido).to.be.a(\"string\").and.not.empty;",
+                  "      pm.expect(datos.fechaNacimiento).to.be.a(\"string\").and.not.empty;",
+                  "      pm.expect(datos.ciudad).to.be.a(\"string\").and.not.empty;",
+                  "      pm.expect(datos.edad).to.be.a(\"number\");",
+                  "      pm.expect(datos.telefonos).to.be.an(\"array\");",
+                  "      pm.expect(datos.perfiles).to.be.an(\"array\");",
+                  "    }",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Consultar persona por identificador",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{gestionUrl}}/api/usuarios/{{usuarioId}}",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "{{usuarioId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"usuarioId\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(String(datos.id)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(datos.nombre).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.apellido).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.fechaNacimiento).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.ciudad).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.edad).to.be.a(\"number\");",
+                  "    pm.expect(datos.telefonos).to.be.an(\"array\");",
+                  "    pm.expect(datos.perfiles).to.be.an(\"array\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Actualizar persona ficticio",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gestionUrl}}/api/usuarios/{{usuarioId}}",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "{{usuarioId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Persona\",\n  \"apellido\": \"Ejemplo Postman\",\n  \"fechaNacimiento\": \"1994-03-12\",\n  \"ciudad\": \"Ciudad Ejemplo Actualizada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"usuarioId\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(String(datos.id)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(datos.nombre).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.apellido).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.fechaNacimiento).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.ciudad).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.edad).to.be.a(\"number\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Eliminar persona ficticio · al final",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{gestionUrl}}/api/usuarios/{{usuarioId}}",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "{{usuarioId}}"
+              ]
+            },
+            "description": "Ejecuta manualmente al final del recorrido y solo sobre registros creados para esta prueba."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"usuarioId\",\"limpiezaAislada\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "    pm.environment.set(\"usuarioId\", \"\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "6. CRUD de teléfonos",
+      "item": [
+        {
+          "name": "Crear teléfono ficticio",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gestionUrl}}/api/telefonos",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "telefonos"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuarioId\": \"{{usuarioId}}\",\n  \"numero\": \"+12025550105\",\n  \"tipo\": \"Celular\",\n  \"activo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"usuarioId\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }",
+                  "pm.environment.set(\"telefonoId\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(String(datos.id)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(String(datos.usuarioId)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(datos.numero).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.tipo).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.activo).to.be.a(\"boolean\");",
+                  "    pm.environment.set(\"telefonoId\", String(datos.id));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Listar colección de teléfono",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{gestionUrl}}/api/telefonos",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "telefonos"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    pm.expect(respuesta).to.be.an(\"array\");",
+                  "    for (const datos of respuesta) {",
+                  "      pm.expect(String(datos.id)).to.match(/^[1-9]\\d*$/);",
+                  "      pm.expect(String(datos.usuarioId)).to.match(/^[1-9]\\d*$/);",
+                  "      pm.expect(datos.numero).to.be.a(\"string\").and.not.empty;",
+                  "      pm.expect(datos.tipo).to.be.a(\"string\").and.not.empty;",
+                  "      pm.expect(datos.activo).to.be.a(\"boolean\");",
+                  "    }",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Listar por persona de prueba",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{gestionUrl}}/api/telefonos/usuario/{{usuarioId}}",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "telefonos",
+                "usuario",
+                "{{usuarioId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"usuarioId\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    pm.expect(respuesta).to.be.an(\"array\");",
+                  "    for (const datos of respuesta) {",
+                  "      pm.expect(String(datos.id)).to.match(/^[1-9]\\d*$/);",
+                  "      pm.expect(String(datos.usuarioId)).to.match(/^[1-9]\\d*$/);",
+                  "      pm.expect(datos.numero).to.be.a(\"string\").and.not.empty;",
+                  "      pm.expect(datos.tipo).to.be.a(\"string\").and.not.empty;",
+                  "      pm.expect(datos.activo).to.be.a(\"boolean\");",
+                  "    }",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Consultar teléfono por identificador",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{gestionUrl}}/api/telefonos/{{telefonoId}}",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "telefonos",
+                "{{telefonoId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"telefonoId\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(String(datos.id)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(String(datos.usuarioId)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(datos.numero).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.tipo).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.activo).to.be.a(\"boolean\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Actualizar teléfono ficticio",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gestionUrl}}/api/telefonos/{{telefonoId}}",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "telefonos",
+                "{{telefonoId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numero\": \"+12025550105\",\n  \"tipo\": \"Trabajo\",\n  \"activo\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"telefonoId\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(String(datos.id)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(String(datos.usuarioId)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(datos.numero).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.tipo).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.activo).to.be.a(\"boolean\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Eliminar teléfono ficticio · al final",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{gestionUrl}}/api/telefonos/{{telefonoId}}",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "telefonos",
+                "{{telefonoId}}"
+              ]
+            },
+            "description": "Ejecuta manualmente al final del recorrido y solo sobre registros creados para esta prueba."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"telefonoId\",\"limpiezaAislada\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "    pm.environment.set(\"telefonoId\", \"\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "7. CRUD de redes sociales",
+      "item": [
+        {
+          "name": "Crear red social ficticio",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gestionUrl}}/api/redes-sociales",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "redes-sociales"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"{{nombreRedPrueba}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"nombreRedPrueba\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }",
+                  "pm.environment.set(\"redSocialId\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(String(datos.id)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(datos.nombre).to.be.a(\"string\").and.not.empty;",
+                  "    pm.environment.set(\"redSocialId\", String(datos.id));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Listar colección de red social",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{gestionUrl}}/api/redes-sociales",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "redes-sociales"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    pm.expect(respuesta).to.be.an(\"array\");",
+                  "    for (const datos of respuesta) {",
+                  "      pm.expect(String(datos.id)).to.match(/^[1-9]\\d*$/);",
+                  "      pm.expect(datos.nombre).to.be.a(\"string\").and.not.empty;",
+                  "    }",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Consultar red social por identificador",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{gestionUrl}}/api/redes-sociales/{{redSocialId}}",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "redes-sociales",
+                "{{redSocialId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"redSocialId\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(String(datos.id)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(datos.nombre).to.be.a(\"string\").and.not.empty;",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Actualizar red social ficticio",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gestionUrl}}/api/redes-sociales/{{redSocialId}}",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "redes-sociales",
+                "{{redSocialId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"{{nombreRedActualizada}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"redSocialId\",\"nombreRedActualizada\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(String(datos.id)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(datos.nombre).to.be.a(\"string\").and.not.empty;",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Eliminar red social ficticio · al final",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{gestionUrl}}/api/redes-sociales/{{redSocialId}}",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "redes-sociales",
+                "{{redSocialId}}"
+              ]
+            },
+            "description": "Ejecuta manualmente al final del recorrido y solo sobre registros creados para esta prueba."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"redSocialId\",\"limpiezaAislada\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "    pm.environment.set(\"redSocialId\", \"\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "8. CRUD de perfiles sociales",
+      "item": [
+        {
+          "name": "Crear perfil social ficticio",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gestionUrl}}/api/perfiles-sociales",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "perfiles-sociales"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"redSocialId\": \"{{redSocialId}}\",\n  \"usuarioId\": \"{{usuarioId}}\",\n  \"urlPerfil\": \"https://example.com/perfil/postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"redSocialId\",\"usuarioId\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }",
+                  "pm.environment.set(\"perfilCreado\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(String(datos.redSocialId)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(String(datos.usuarioId)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(datos.urlPerfil).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(String(datos.redSocialId)).to.equal(pm.environment.get(\"redSocialId\"));",
+                  "    pm.expect(String(datos.usuarioId)).to.equal(pm.environment.get(\"usuarioId\"));",
+                  "    pm.environment.set(\"perfilCreado\", \"true\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Listar colección de perfil social",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{gestionUrl}}/api/perfiles-sociales",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "perfiles-sociales"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    pm.expect(respuesta).to.be.an(\"array\");",
+                  "    for (const datos of respuesta) {",
+                  "      pm.expect(String(datos.redSocialId)).to.match(/^[1-9]\\d*$/);",
+                  "      pm.expect(String(datos.usuarioId)).to.match(/^[1-9]\\d*$/);",
+                  "      pm.expect(datos.urlPerfil).to.be.a(\"string\").and.not.empty;",
+                  "    }",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Listar por persona de prueba",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{gestionUrl}}/api/perfiles-sociales/usuario/{{usuarioId}}",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "perfiles-sociales",
+                "usuario",
+                "{{usuarioId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"usuarioId\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    pm.expect(respuesta).to.be.an(\"array\");",
+                  "    for (const datos of respuesta) {",
+                  "      pm.expect(String(datos.redSocialId)).to.match(/^[1-9]\\d*$/);",
+                  "      pm.expect(String(datos.usuarioId)).to.match(/^[1-9]\\d*$/);",
+                  "      pm.expect(datos.urlPerfil).to.be.a(\"string\").and.not.empty;",
+                  "    }",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Consultar perfil social por identificador",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{gestionUrl}}/api/perfiles-sociales/{{redSocialId}}/{{usuarioId}}",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "perfiles-sociales",
+                "{{redSocialId}}",
+                "{{usuarioId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"redSocialId\",\"usuarioId\",\"perfilCreado\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(String(datos.redSocialId)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(String(datos.usuarioId)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(datos.urlPerfil).to.be.a(\"string\").and.not.empty;",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Actualizar perfil social ficticio",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gestionUrl}}/api/perfiles-sociales/{{redSocialId}}/{{usuarioId}}",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "perfiles-sociales",
+                "{{redSocialId}}",
+                "{{usuarioId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"urlPerfil\": \"https://example.com/perfil/postman-actualizado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"redSocialId\",\"usuarioId\",\"perfilCreado\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(String(datos.redSocialId)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(String(datos.usuarioId)).to.match(/^[1-9]\\d*$/);",
+                  "    pm.expect(datos.urlPerfil).to.be.a(\"string\").and.not.empty;",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Eliminar perfil social ficticio · al final",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{gestionUrl}}/api/perfiles-sociales/{{redSocialId}}/{{usuarioId}}",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "perfiles-sociales",
+                "{{redSocialId}}",
+                "{{usuarioId}}"
+              ]
+            },
+            "description": "Ejecuta manualmente al final del recorrido y solo sobre registros creados para esta prueba."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"redSocialId\",\"usuarioId\",\"perfilCreado\",\"limpiezaAislada\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.mensaje).to.be.a(\"string\").and.not.empty;",
+                  "    pm.environment.set(\"perfilCreado\", \"\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "9. Generación de reportes PDF",
+      "item": [
+        {
+          "name": "Generar y descargar reporte PDF",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{reportesUrl}}/api/reportes/personas",
+              "host": [
+                "{{reportesUrl}}"
+              ],
+              "path": [
+                "api",
+                "reportes",
+                "personas"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"PDF descargable\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/pdf\\b/i);",
+                  "    pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.match(/^attachment\\b/i);",
+                  "    pm.expect(pm.response.text().slice(0, 5)).to.equal(\"%PDF-\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "10. Pruebas negativas y manejo de errores",
+      "item": [
+        {
+          "name": "Perfil sin token",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/perfil",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "perfil"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code === 401) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.error).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.detalles).to.be.an(\"array\");",
+                  "    pm.expect(datos.error).to.equal(\"Token requerido\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Gestión con token inválido",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "token-ficticio-invalido",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{gestionUrl}}/api/usuarios",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code === 401) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.error).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.error).to.equal(\"Token inválido o expirado\");",
+                  "    pm.expect(datos.detalles).to.be.an(\"array\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reporte sin token",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": {
+              "raw": "{{reportesUrl}}/api/reportes/personas",
+              "host": [
+                "{{reportesUrl}}"
+              ],
+              "path": [
+                "api",
+                "reportes",
+                "personas"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code === 401) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.error).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.detalles).to.be.an(\"array\");",
+                  "    pm.expect(datos.error).to.equal(\"Token requerido\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Registro sin nombre obligatorio",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/registro",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "registro"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correoPrueba}}\",\n  \"password\": \"{{passwordPrueba}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"correoPrueba\",\"passwordPrueba\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }",
+                  "const plantilla = JSON.parse(pm.request.body.raw);",
+                  "for (const valor of Object.values(plantilla)) {",
+                  "  const variable = typeof valor === \"string\" && valor.match(/^\\{\\{(\\w+)\\}\\}$/);",
+                  "  if (variable) {",
+                  "    const dato = pm.environment.get(variable[1]);",
+                  "    pm.variables.set(variable[1], JSON.stringify(dato).slice(1, -1));",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code === 400) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.error).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.detalles).to.be.an(\"array\");",
+                  "    pm.expect(datos.error).to.equal(\"Datos inválidos\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Persona sin campos obligatorios",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gestionUrl}}/api/usuarios",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Persona\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code === 400) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.error).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.detalles).to.be.an(\"array\");",
+                  "    pm.expect(datos.error).to.equal(\"Datos inválidos\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Identificador inválido",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{gestionUrl}}/api/usuarios/0",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "0"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code === 400) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.error).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.detalles).to.be.an(\"array\");",
+                  "    pm.expect(datos.error).to.equal(\"Datos inválidos\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Persona inexistente",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{gestionUrl}}/api/usuarios/{{usuarioIdInexistente}}",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "usuarios",
+                "{{usuarioIdInexistente}}"
+              ]
+            },
+            "description": "Indica un entero positivo confirmado como ausente en la base aislada."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"usuarioIdInexistente\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "if (pm.response.code === 404) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.error).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.detalles).to.be.an(\"array\");",
+                  "    pm.expect(datos.error).to.equal(\"Persona no encontrada\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Correo duplicado",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/registro",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "registro"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correoPrueba}}\",\n  \"password\": \"{{passwordPrueba}}\",\n  \"nombre\": \"Cuenta de prueba Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"correoPrueba\",\"passwordPrueba\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }",
+                  "const plantilla = JSON.parse(pm.request.body.raw);",
+                  "for (const valor of Object.values(plantilla)) {",
+                  "  const variable = typeof valor === \"string\" && valor.match(/^\\{\\{(\\w+)\\}\\}$/);",
+                  "  if (variable) {",
+                  "    const dato = pm.environment.get(variable[1]);",
+                  "    pm.variables.set(variable[1], JSON.stringify(dato).slice(1, -1));",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "if (pm.response.code === 409) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.error).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.detalles).to.be.an(\"array\");",
+                  "    pm.expect(datos.error).to.equal(\"El correo ya está registrado\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Credenciales incorrectas",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/login",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correoPrueba}}\",\n  \"password\": \"valor-deliberadamente-incorrecto\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"correoPrueba\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }",
+                  "const plantilla = JSON.parse(pm.request.body.raw);",
+                  "for (const valor of Object.values(plantilla)) {",
+                  "  const variable = typeof valor === \"string\" && valor.match(/^\\{\\{(\\w+)\\}\\}$/);",
+                  "  if (variable) {",
+                  "    const dato = pm.environment.get(variable[1]);",
+                  "    pm.variables.set(variable[1], JSON.stringify(dato).slice(1, -1));",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "if (pm.response.code === 401) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.error).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.detalles).to.be.an(\"array\");",
+                  "    pm.expect(datos.error).to.equal(\"Credenciales incorrectas\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Cuenta sin verificar",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/login",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Ejecuta tras registrar la cuenta y antes de verificarla.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{correoPrueba}}\",\n  \"password\": \"{{passwordPrueba}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"correoPrueba\",\"passwordPrueba\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }",
+                  "const plantilla = JSON.parse(pm.request.body.raw);",
+                  "for (const valor of Object.values(plantilla)) {",
+                  "  const variable = typeof valor === \"string\" && valor.match(/^\\{\\{(\\w+)\\}\\}$/);",
+                  "  if (variable) {",
+                  "    const dato = pm.environment.get(variable[1]);",
+                  "    pm.variables.set(variable[1], JSON.stringify(dato).slice(1, -1));",
+                  "  }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "if (pm.response.code === 403) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.error).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.detalles).to.be.an(\"array\");",
+                  "    pm.expect(datos.error).to.equal(\"Debes verificar tu correo electrónico\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Red social duplicada",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gestionUrl}}/api/redes-sociales",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "redes-sociales"
+              ]
+            },
+            "description": "Ejecuta tras crear la red y antes de renombrarla.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"{{nombreRedPrueba}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"nombreRedPrueba\",\"redSocialId\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "if (pm.response.code === 409) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.error).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.detalles).to.be.an(\"array\");",
+                  "    pm.expect(datos.error).to.equal(\"El registro ya existe\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Perfil social duplicado",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gestionUrl}}/api/perfiles-sociales",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "perfiles-sociales"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"redSocialId\": \"{{redSocialId}}\",\n  \"usuarioId\": \"{{usuarioId}}\",\n  \"urlPerfil\": \"https://example.com/perfil/postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"redSocialId\",\"usuarioId\",\"perfilCreado\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "if (pm.response.code === 409) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.error).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.detalles).to.be.an(\"array\");",
+                  "    pm.expect(datos.error).to.equal(\"El registro ya existe\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Tipo de teléfono inválido",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gestionUrl}}/api/telefonos",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "telefonos"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuarioId\": \"{{usuarioId}}\",\n  \"numero\": \"+12025550105\",\n  \"tipo\": \"Invalido\",\n  \"activo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"usuarioId\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "if (pm.response.code === 400) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.error).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.detalles).to.be.an(\"array\");",
+                  "    pm.expect(datos.error).to.equal(\"Datos inválidos\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Red vinculada a un perfil",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{gestionUrl}}/api/redes-sociales/{{redSocialId}}",
+              "host": [
+                "{{gestionUrl}}"
+              ],
+              "path": [
+                "api",
+                "redes-sociales",
+                "{{redSocialId}}"
+              ]
+            },
+            "description": "Ejecuta mientras exista el perfil social creado en esta prueba."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }",
+                  "const requeridas = [\"redSocialId\",\"perfilCreado\",\"token\"];",
+                  "const faltantes = requeridas.filter(clave => clave === \"limpiezaAislada\" || clave === \"perfilCreado\" ? pm.environment.get(clave) !== \"true\" : !pm.environment.get(clave));",
+                  "if (faltantes.length) { console.warn(\"Completa o captura: \" + faltantes.join(\", \")); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "if (pm.response.code === 409) {",
+                  "  pm.test(\"Estructura JSON\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "    const respuesta = pm.response.json();",
+                  "    const datos = respuesta;",
+                  "    pm.expect(datos).to.be.an(\"object\");",
+                  "    pm.expect(datos.error).to.be.a(\"string\").and.not.empty;",
+                  "    pm.expect(datos.detalles).to.be.an(\"array\");",
+                  "    pm.expect(datos.error).to.equal(\"La operación entra en conflicto con registros relacionados\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    }
+  ]
+}

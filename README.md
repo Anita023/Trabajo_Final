@@ -83,7 +83,7 @@ El repositorio backend organiza los servicios en ramas independientes:
 
 | Rama | Contenido |
 |---|---|
-| `main` | README general del proyecto. En el árbol revisado no contiene el código de los microservicios ni una colección Postman. |
+| `main` | README general, scripts SQL y colección Postman. |
 | `srv-autenticacion` | Código del servicio de autenticación; revisión local en el commit `e87f2c9`. |
 | `srv-gestion` | Código del servicio de gestión; revisión local en el commit `445d87f`. |
 | `srv-reportes` | Código del servicio de reportes; revisión local en el commit `3b1f6c9`. |
@@ -422,18 +422,25 @@ La ruta `app/oauth-retorno.js` recibe el retorno web, y `vercel.json` contiene r
 
 ## 19. Instrucciones de pruebas con Postman
 
-En el árbol revisado de `main` no existe una colección Postman versionada. Estos pasos describen una prueba manual; no equivalen a afirmar que todas se hayan ejecutado:
+1. Abre **Import** en Postman e importa la [colección Trabajo Final](postman/Trabajo_Final.postman_collection.json).
+2. Importa el [entorno Local](postman/Local.postman_environment.json) y selecciónalo. El [entorno Producción](postman/Produccion.postman_environment.json) contiene las URL del despliegue como referencia. La colección limita las solicitudes de prueba al entorno local. Los tres GET de estado son públicos.
+3. Confirma que los tres servicios locales apuntan a una base aislada con datos ficticios y que el envío de correos llega a un buzón exclusivo de pruebas. Solo entonces cambia `pruebasAisladas` a `true`. Completa `correoPrueba` y `passwordPrueba` con valores exclusivos de prueba. Usa valores locales de Postman y evita compartir o exportar un entorno con los campos sensibles llenos.
 
-1. Crea un entorno con `authUrl`, `gestionUrl`, `reportesUrl` y `token`. En local usa los puertos configurados para cada servicio; en producción usa las URLs de la sección 21.
-2. Ejecuta `POST {{authUrl}}/api/auth/registro` con JSON que incluya `correo`, `nombre` y `password`. Usa una cuenta y un correo de prueba propios.
-3. Revisa el buzón de prueba y llama `POST {{authUrl}}/api/auth/verificar` con `correo` y el código de seis dígitos recibido.
-4. Ejecuta `POST {{authUrl}}/api/auth/login` con `correo` y `password`; copia el token devuelto a `token`.
-5. Para `/api/auth/perfil`, todas las rutas de gestión y el reporte, configura `Authorization: Bearer {{token}}`.
-6. Prueba operaciones CRUD con datos de prueba y consulta `GET {{gestionUrl}}/api/usuarios/completo`.
-7. Solicita `GET {{reportesUrl}}/api/reportes/personas` y verifica que la respuesta sea un PDF.
-8. Repite una solicitud protegida sin token y confirma que se rechace. Prueba entradas inválidas y revisa el estado HTTP y el mensaje de validación.
+### Orden recomendado
 
-Para el flujo legado de OAuth en Postman, usa únicamente desarrollo local, con `OAUTH_ALLOW_LEGACY_POSTMAN=true` y callbacks/destinos localhost. No habilites esa opción en producción ni compartas códigos de autorización, códigos temporales, tokens o capturas que los contengan. La prueba OAuth real en producción permanece pendiente.
+- **Conexión y cuenta.** Envía las tres solicitudes de estado y registra una cuenta ficticia. Ejecuta el caso de cuenta sin verificar antes de verificarla, y el de correo duplicado después del registro. Si reenvías el código, usa el último recibido. Introduce manualmente los seis dígitos en `codigoVerificacion`, verifica la cuenta e inicia sesión. La prueba de login guarda `token` y `cuentaId`. Las solicitudes protegidas reutilizan `token` como Bearer. Si caduca, vuelve a iniciar sesión.
+- **Gestión.** Crea primero una persona, luego el teléfono y la red social, y por último el perfil. Los scripts guardan `usuarioId`, `telefonoId` y `redSocialId`. El perfil se identifica por los dos ID y su creación queda registrada en `perfilCreado`. No pegues identificadores de registros preexistentes. Usa nombres de red distintos para cada corrida si conservas los registros de prueba.
+- **Consultas, cambios y errores.** Usa los ID capturados para consultar y actualizar. Prueba el duplicado de red antes de renombrarla. Prueba el perfil duplicado y el borrado de una red vinculada mientras exista el perfil ficticio. Para el 404 de persona, indica en `usuarioIdInexistente` un entero positivo confirmado como ausente en la base aislada.
+- **PDF.** Antes de limpiar, abre **Generar y descargar reporte PDF**. Usa la opción **Send and Download** o guarda la respuesta en un archivo `.pdf`. La prueba comprueba HTTP 200, el tipo de contenido, la disposición de descarga y la firma del PDF.
+- **Limpieza.** Envía las solicitudes individualmente. Tras verificar que los ID pertenecen a esta corrida, cambia `limpiezaAislada` a `true` y elimina el perfil, el teléfono y la red, en ese orden. Elimina la persona al final. Su eliminación es lógica. Vuelve a dejar vacía la confirmación de limpieza. Cada eliminación exitosa limpia el ID o el indicador de perfil asociado.
+
+### OAuth en el navegador
+
+Las carpetas de Google y Facebook incluyen el inicio y el callback de cada proveedor. La comprobación del inicio en Postman valida el 302 sin seguir la redirección. El flujo interactivo debe comenzar en un cliente local de prueba y continuar en el mismo navegador para conservar la cookie de estado. El proveedor invoca el callback automáticamente. Las solicitudes de callback en la colección sirven de referencia y omiten el envío desde Postman.
+
+Para PKCE, usa los valores del cliente de prueba. `oauthPlataforma` admite `web` o `android`, y `oauthDesafio` es el SHA-256 hexadecimal del verificador original. Las solicitudes de verificación y canje, compartidas en la carpeta de Google, también sirven para Facebook. Si el cliente devuelve una solicitud de verificación, completa `oauthSolicitud`, `codigoVerificacion` y `oauthVerificador`. La respuesta guarda el código temporal. Si el cliente ya devolvió un código temporal, completa `oauthCodigoTemporal` directamente. Canjéalo con el mismo verificador antes de que expire o se consuma. El canje guarda el JWT.
+
+La variante heredada solo se documenta para desarrollo local. Requiere `NODE_ENV=development`, `OAUTH_ALLOW_LEGACY_POSTMAN=true` y un `APP_REDIRECT_URL` local con la ruta `/api/auth/oauth/resultado`. Las solicitudes marcadas **legado local** omiten el verificador y requieren dejar vacío `oauthVerificador`. Usa esta variante únicamente si necesitas comprobar el destino heredado. Las credenciales, códigos y tokens quedan fuera de los archivos exportados.
 
 ## 20. Despliegue en Render y Vercel
 
@@ -484,7 +491,7 @@ Los servicios de gestión y reportes no tienen una suite automatizada de pruebas
 - Google Safe Browsing sigue pendiente de revisión; el informe sin datos no confirma por sí solo que el dominio sea seguro o inseguro.
 - El login OAuth de Google/Facebook en producción no está confirmado mediante una prueba end-to-end.
 - No se ha afirmado que Android haya sido probado físicamente.
-- Quedan pendientes `parametrization/`, la colección Postman exportada, `docs/evidencias/` y `docs/reporte_ejemplo.pdf`.
+- Quedan pendientes `parametrization/`, `docs/evidencias/` y `docs/reporte_ejemplo.pdf`.
 - La rúbrica describe `APP_REDIRECT_URL` como el retorno de prueba de entrega, mientras el código reserva esa variable para Postman local y usa `APP_REDIRECT_WEB_URL` / `APP_REDIRECT_ANDROID_URL` para los clientes. Confirmar con el instructor si este contrato distinto es aceptable antes de la entrega.
 - Los servicios de gestión y reportes permiten `CORS_ORIGIN='*'` como valor por defecto en el código. Debe configurarse explícitamente el origen del frontend en producción y verificarse su comportamiento.
 - La contraseña tiene mínimo de ocho caracteres, pero el código no impone reglas de mayúscula/minúscula/número.
@@ -497,4 +504,4 @@ Los servicios de gestión y reportes no tienen una suite automatizada de pruebas
 
 Proyecto académico individual de **Anita023**, aprendiz del SENA. La solución separa autenticación, gestión y reportes, integra una interfaz Expo y documenta los controles que sí existen en el código revisado.
 
-La arquitectura permite desarrollar y desplegar cada API de manera independiente. Para sustentar el proyecto con rigor, conviene completar los pendientes indicados —especialmente el DDL inicial, evidencias/colección Postman, pruebas automatizadas de gestión y reportes y la validación controlada de OAuth— y volver a comprobar la configuración productiva antes de afirmar que esas capacidades están verificadas.
+La arquitectura permite desarrollar y desplegar cada API de manera independiente. Para sustentar el proyecto con rigor, conviene completar los pendientes indicados —especialmente las evidencias, las pruebas automatizadas de gestión y reportes y la validación controlada de OAuth— y volver a comprobar la configuración productiva antes de afirmar que esas capacidades están verificadas.
