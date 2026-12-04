@@ -49,6 +49,14 @@ app.get('/', (req, res) => {
     });
 });
 
+// Archivo público de verificación de Google Search Console.
+app.get('/google3b1a74add89c312a.html', (req, res) => {
+    res.sendFile('verification/google3b1a74add89c312a.html', {
+        root: __dirname,
+        cacheControl: false
+    });
+});
+
 // Registramos las rutas de autenticación tradicional.
 app.use('/api/auth', authRoutes);
 
