@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const jwt = require('jsonwebtoken');
 const auth = require('../src/middlewares/auth');
+const errorHandler = require('../src/middlewares/errorHandler');
 const { validarLogin } = require('../src/validators/authValidator');
 
 const secretAnterior = process.env.JWT_SECRET;
@@ -28,8 +29,10 @@ function ejecutarAuth(authorization) {
             }
         };
 
-        auth(req, res, () => resolve({ req, res, siguiente: true }));
-        if (res.statusCode !== 200) resolve({ req, res, siguiente: false });
+        auth(req, res, error => {
+            if (error) errorHandler(error, req, res);
+            resolve({ req, res, siguiente: !error });
+        });
     });
 }
 

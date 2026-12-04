@@ -40,14 +40,7 @@ async function enviarCodigo(correo, nombre, codigo) {
 
         console.log('Correo de verificación enviado correctamente');
 
-    } catch (error) {
-
-        // Registramos el error sin mostrar las credenciales.
-        console.error(
-            'Error de EmailJS:',
-            error.status || error.name
-        );
-
+    } catch {
         throw new AppError(
             'No fue posible enviar el correo de verificación',
             503
