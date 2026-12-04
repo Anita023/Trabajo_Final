@@ -979,7 +979,7 @@
             "description": "Usa el código temporal de un solo uso y, para PKCE, el verificador original del cliente.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"{{oauthCodigoTemporal}}\",\n  \"verificador\": \"{{oauthVerificador}}\"\n}",
+              "raw": "{\n  \"codigo\": \"{{oauthCodigoTemporal}}\",\n  \"verificador\": \"{{oauthVerificador}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1151,7 +1151,7 @@
             "description": "Usa el código temporal de un solo uso y, para PKCE, el verificador original del cliente.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"{{oauthCodigoTemporal}}\"\n}",
+              "raw": "{\n  \"codigo\": \"{{oauthCodigoTemporal}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4167,6 +4167,73 @@
                   "    pm.expect(datos.error).to.equal(\"La operación entra en conflicto con registros relacionados\");",
                   "  });",
                   "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Canje OAuth con código inválido",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{authUrl}}/api/auth/oauth/token",
+              "host": [
+                "{{authUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "oauth",
+                "token"
+              ]
+            },
+            "description": "Comprueba el HTTP 401 con un código ficticio mal formado. No requiere iniciar sesión en un proveedor.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"codigo-ficticio-invalido\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const locales = {authUrl: \"http://localhost:3001\", gestionUrl: \"http://localhost:3000\", reportesUrl: \"http://localhost:3002\"};",
+                  "const aislado = pm.environment.get(\"pruebasAisladas\") === \"true\" && Object.entries(locales).every(([clave, url]) => pm.variables.get(clave) === url);",
+                  "if (!aislado) { console.warn(\"Selecciona Local y habilita pruebasAisladas solo si las bases y el correo son de prueba.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Error uniforme sin JWT\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json\\b/i);",
+                  "  const datos = pm.response.json();",
+                  "  pm.expect(datos).to.have.all.keys(\"error\", \"detalles\");",
+                  "  pm.expect(datos.error).to.equal(\"Código OAuth inválido\");",
+                  "  pm.expect(datos.detalles).to.deep.equal([]);",
+                  "});"
                 ]
               }
             }
