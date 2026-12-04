@@ -15,7 +15,10 @@ const errorHandler = require('./middlewares/errorHandler');
 const AppError = require('./errors/AppError');
 
 // Creamos la aplicación Express.
+const registrarActividad = require('./middlewares/registrarActividad');
+
 const app = express();
+app.use(registrarActividad(['/api/reportes']));
 
 // Configuramos los permisos de acceso.
 app.use(cors({

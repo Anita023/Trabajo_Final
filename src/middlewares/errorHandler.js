@@ -1,41 +1,39 @@
-// Importamos nuestra clase personalizada de errores.
 const AppError = require('../errors/AppError');
 
-// Middleware centralizado para manejar errores.
+const erroresDeSolicitud = new Map([
+    ['entity.parse.failed', [400, 'JSON inválido']],
+    ['entity.too.large', [413, 'El cuerpo de la solicitud es demasiado grande']],
+    ['charset.unsupported', [415, 'Codificación de texto no admitida']],
+    ['encoding.unsupported', [415, 'Codificación del cuerpo no admitida']],
+    ['request.size.invalid', [400, 'Solicitud inválida']]
+]);
+
 function errorHandler(err, req, res, next) {
-
-    // Si la respuesta ya comenzó, delegamos el error.
     if (res.headersSent) {
-        return next(err);
+        // Una respuesta iniciada no puede cambiar a JSON. Cierra sin propagar el error original.
+        return res.destroy();
     }
 
-    // Identificamos si es un error controlado.
-    const controlado = err instanceof AppError;
+    const conocido = erroresDeSolicitud.get(err.type);
+    if (conocido) {
+        const [status, error] = conocido;
+        return res.status(status).json({ error, detalles: [] });
+    }
 
-    // Obtenemos el código de estado HTTP.
+    if (err instanceof URIError && err.status === 400) {
+        return res.status(400).json({ error: 'Ruta inválida', detalles: [] });
+    }
+
+    const controlado = err instanceof AppError &&
+        Number.isInteger(err.status) && err.status >= 400 && err.status <= 599;
     const status = controlado ? err.status : 500;
+    // Los mensajes controlados de 502/503 forman parte del contrato de las APIs.
+    const mensajePublico = controlado && (status < 500 || status === 502 || status === 503);
 
-    // Definimos el mensaje que recibirá el usuario.
-    const mensaje = controlado
-        ? err.message
-        : 'Error interno del servidor';
-
-    // Obtenemos los detalles del error.
-    const detalles = controlado
-        ? err.detalles
-        : [];
-
-    // Registramos los errores internos sin mostrar secretos.
-    if (status >= 500) {
-        console.error('Error en reportes:', status);
-    }
-
-    // Respondemos con el formato exigido por el proyecto.
     return res.status(status).json({
-        error: mensaje,
-        detalles: detalles
+        error: mensajePublico ? err.message : 'Error interno del servidor',
+        detalles: mensajePublico && Array.isArray(err.detalles) ? err.detalles : []
     });
 }
 
-// Exportamos el middleware.
 module.exports = errorHandler;
