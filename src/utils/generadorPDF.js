@@ -99,7 +99,6 @@ class GeneradorPDF {
 
         doc.moveDown(0.5);
 
-        // Mostramos los teléfonos activos.
         this.#mostrarTelefonos(doc, persona.telefonos);
 
         doc.moveDown(0.5);
@@ -124,29 +123,23 @@ class GeneradorPDF {
         doc.font('Helvetica-Bold')
             .fontSize(11)
             .fillColor('#17365D')
-            .text('Teléfonos activos:');
+            .text('Teléfonos:');
 
         doc.font('Helvetica')
             .fillColor('#000000');
 
-        // Filtramos únicamente los teléfonos activos.
-        const activos = telefonos.filter(
-            telefono =>
-                telefono.activo === true ||
-                telefono.activo === 1
-        );
-
-        if (activos.length === 0) {
-
-            doc.text('No tiene teléfonos activos registrados.');
-
+        if (telefonos.length === 0) {
+            doc.text('No tiene teléfonos registrados.');
             return;
         }
 
-        for (const telefono of activos) {
+        for (const telefono of telefonos) {
+            const estado = telefono.activo === true || telefono.activo === 1
+                ? 'Activo'
+                : 'Inactivo';
 
             doc.text(
-                `- ${telefono.numero} (${telefono.tipo})`,
+                `- ${telefono.numero} (${telefono.tipo}) | Estado: ${estado}`,
                 {
                     indent: 10
                 }
