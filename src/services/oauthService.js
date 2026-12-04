@@ -310,7 +310,7 @@ async function finalizarCallback(proveedor, code, error, retorno) {
 
         // Redireccionamos únicamente con el código temporal.
         return construirRedirect(retorno.plataforma, {
-            code: codigoTemporal
+            [retorno.plataforma === 'academico' ? 'codigo' : 'code']: codigoTemporal
         });
 
     } catch (error) {

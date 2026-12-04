@@ -19,7 +19,8 @@ function leerInicio({ plataforma, desafio } = {}) {
         return { plataforma: null, desafio: null };
     }
 
-    if (!['android', 'web'].includes(plataforma) || !esHexadecimal(desafio)) {
+    const academico = plataforma === 'academico' && process.env.OAUTH_MODO_ACADEMICO === 'true';
+    if ((!academico && !['android', 'web'].includes(plataforma)) || !esHexadecimal(desafio)) {
         throw new AppError('Plataforma o desafío OAuth inválido', 400);
     }
     return { plataforma, desafio };
@@ -81,7 +82,15 @@ function destinoAutorizado(plataforma) {
             ) {
                 return url;
             }
-        } else if (plataforma === null && permitirPostmanLocal()) {
+        } else if (
+            (plataforma === 'academico' && process.env.OAUTH_MODO_ACADEMICO === 'true') ||
+            (plataforma === null && permitirPostmanLocal())
+        ) {
+            if (process.env.NODE_ENV === 'production') {
+                const destino = 'https://personal-autenticacion.onrender.com/api/auth/oauth/resultado';
+                if (process.env.APP_REDIRECT_URL === destino) return new URL(destino);
+                throw new Error('Retorno academico no autorizado');
+            }
             const url = new URL(process.env.APP_REDIRECT_URL);
             const esLoopback = ['localhost', '127.0.0.1', '[::1]']
                 .includes(url.hostname);

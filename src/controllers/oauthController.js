@@ -172,10 +172,27 @@ function resultadoOAuth(req, res, next) {
         protegerRespuesta(res);
 
         const {
+            codigo,
             code,
             solicitud,
-            requiereVerificacion
+            requiereVerificacion,
+            error
         } = req.query;
+
+        // Controlamos la cancelación o el acceso incompleto.
+        if (error !== undefined) {
+            if (error === 'cancelado') {
+                throw new AppError(
+                    'Autenticación OAuth cancelada',
+                    400
+                );
+            }
+
+            throw new AppError(
+                'No se pudo completar la autenticación OAuth',
+                400
+            );
+        }
 
         // Comprobamos si se requiere verificar el correo.
         if (requiereVerificacion === 'true') {
@@ -201,10 +218,12 @@ function resultadoOAuth(req, res, next) {
             });
         }
 
-        // Validamos el formato del código temporal.
+        // El retorno académico admite el nombre de campo original como alias.
+        const codigoTemporal = codigo ?? code;
         if (
-            typeof code !== 'string' ||
-            !/^[a-f0-9]{64}$/.test(code)
+            (codigo !== undefined && code !== undefined && codigo !== code) ||
+            typeof codigoTemporal !== 'string' ||
+            !/^[a-f0-9]{64}$/.test(codigoTemporal)
         ) {
             throw new AppError(
                 'Código OAuth requerido o inválido',
@@ -215,7 +234,7 @@ function resultadoOAuth(req, res, next) {
         // Mostramos el resultado de la autenticación.
         res.status(200).json({
             mensaje: 'Autenticación OAuth completada',
-            code,
+            code: codigoTemporal,
             instrucciones:
                 'Intercambia el código en POST /api/auth/oauth/token'
         });
