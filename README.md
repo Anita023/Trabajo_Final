@@ -41,7 +41,7 @@ Las versiones de dependencias corresponden a las instaladas/resueltas en los pro
 | Componente | Tecnología y versiones |
 |---|---|
 | Runtime local revisado | Node.js `24.22.0`, npm `11.19.1` |
-| Requisito de referencia del proyecto | Node.js `20.12` o superior; los `package.json` no fijan `engines.node` |
+| Runtime recomendado para ejecutar el conjunto | Node.js `24.22.0` y npm, combinación usada en la revisión local. |
 | Backend de autenticación | Express `5.3.0`, `postgres` `4.2.0`, `bcryptjs` `3.0.3`, `jsonwebtoken` `9.0.3`, `google-auth-library` `11.3.4`, `@emailjs/nodejs` `5.0.2`, `cors` `2.8.6`, `cookie-parser` `1.4.7`, `express-rate-limit` `8.7.5`, `dotenv` `18.0.10` |
 | Backend de gestión | Express `5.3.0`, `postgres` `4.1.1`, `jsonwebtoken` `9.0.3`, `cors` `2.8.6`, `dotenv` `18.0.10` |
 | Backend de reportes | Express `5.3.0`, `pdfkit` `0.21.0`, `jsonwebtoken` `9.0.3`, `cors` `2.8.6`, `dotenv` `18.0.10` |
@@ -53,7 +53,7 @@ Node.js `24.22.0` fue el runtime local observado durante la revisión; no signif
 
 ## 4. Arquitectura de los tres microservicios
 
-1. El frontend envía credenciales a autenticación y recibe un JWT tras un inicio de sesión correcto.
+1. El frontend Expo / React Native, con Expo Router en web y Android, envía las credenciales a autenticación y recibe un JWT tras un inicio de sesión correcto.
 2. El frontend adjunta `Authorization: Bearer <JWT>` a las solicitudes de gestión y reportes.
 3. Gestión valida el JWT y consulta el esquema `personal_management` de PostgreSQL.
 4. Reportes valida el mismo tipo de JWT y solicita `GET /api/usuarios/completo` a gestión por HTTPS, reenviando el token. Reportes no tiene conexión propia a PostgreSQL.
@@ -84,9 +84,9 @@ El repositorio backend organiza los servicios en ramas independientes:
 | Rama | Contenido |
 |---|---|
 | `main` | README general, scripts SQL y colección Postman. |
-| `srv-autenticacion` | Código del servicio de autenticación; revisión local en el commit `e87f2c9`. |
-| `srv-gestion` | Código del servicio de gestión; revisión local en el commit `445d87f`. |
-| `srv-reportes` | Código del servicio de reportes; revisión local en el commit `3b1f6c9`. |
+| `srv-autenticacion` | Código del servicio de autenticación. Revisión local `8c9c26b`. |
+| `srv-gestion` | Código del servicio de gestión. Revisión local `93e5338`. |
+| `srv-reportes` | Código del servicio de reportes. Revisión local `300142d`. |
 
 El frontend está en el repositorio separado y su rama revisada es `main`. No se deben fusionar las ramas de servicios como si fueran una única aplicación: cada rama corresponde a una configuración de servicio independiente.
 
@@ -140,7 +140,7 @@ frontend-personal/
 ├── context/
 ├── services/
 ├── utils/
-└── assets/
+└── test/               # Validación del formulario de autenticación
 ```
 
 El código real de reportes se encuentra en la carpeta local `backend-personal`, en la rama `srv-reportes`; no existe una carpeta local llamada `backend-reportes`.
@@ -148,16 +148,16 @@ El código real de reportes se encuentra en la carpeta local `backend-personal`,
 ## 8. Requisitos previos de instalación
 
 - Git.
-- Node.js `20.12` o superior y npm. La ejecución local documentada en esta revisión se hizo con Node.js `24.22.0`.
+- Node.js y npm. Para reproducir el entorno revisado, usa Node.js `24.22.0`.
 - Acceso a Supabase PostgreSQL para los dos servicios que guardan datos.
 - Credenciales de EmailJS para probar el envío de códigos de verificación.
 - Credenciales OAuth de Google y Facebook para configurar esos proveedores. El flujo productivo no está confirmado; ver las limitaciones.
-- Expo CLI, instalado mediante los comandos del proyecto (`npx expo`), y Android SDK/emulador si se desea ejecutar Android. La exportación Android generada no equivale a una prueba física.
+- Expo CLI incluido en las dependencias del frontend. Usa Expo Go compatible con SDK 58 para el recorrido Android sin OAuth. Una development build para OAuth requiere el entorno de compilación de Android.
 - Variables de entorno locales para cada proyecto. No se deben copiar secretos al repositorio.
 
 ## 9. Instrucciones para clonar y ejecutar cada servicio
 
-Los siguientes comandos son para PowerShell. Clona cada rama backend por separado y el frontend desde su propio repositorio. Ejecuta cada servicio en una terminal independiente, desde la carpeta que contiene los cuatro repositorios; `npm start` mantiene el proceso activo.
+Los siguientes comandos son para PowerShell. Clona cada rama backend por separado y el frontend desde su propio repositorio. Ejecuta cada servicio en una terminal independiente, desde la carpeta que contiene los cuatro repositorios; `npm.cmd start` mantiene el proceso activo. Copia `.env.example` solo al configurar un clon nuevo.
 
 ```powershell
 git clone --branch srv-autenticacion --single-branch https://github.com/Anita023/Trabajo_Final.git backend-autenticacion
@@ -170,22 +170,22 @@ git clone --branch main https://github.com/Anita023/frontend-personal.git fronte
 
 ```powershell
 Set-Location .\backend-autenticacion
-npm install
+npm.cmd ci
 Copy-Item .env.example .env
 # Completa .env únicamente en tu equipo.
-npm start
+npm.cmd start
 ```
 
-El código usa `PORT` si está definido y, en caso contrario, tiene un puerto de desarrollo predeterminado. **Diferencia observada:** `.env.example` contiene `PORT=3000`, mientras el fallback de `src/index.js` es `3001`; al copiar el ejemplo, el servicio escucha en `3000`.
+Autenticación usa el puerto `3001` por defecto. La plantilla `.env.example` usa ese mismo puerto.
 
 ### Gestión
 
 ```powershell
 Set-Location .\backend-gestion
-npm install
-# Este proyecto no incluye un .env.example rastreado.
-# Crea .env localmente con las variables de la sección 10.
-npm start
+npm.cmd ci
+Copy-Item .env.example .env
+# Completa .env únicamente en tu equipo.
+npm.cmd start
 ```
 
 El puerto predeterminado local del servicio es `3000`.
@@ -194,10 +194,10 @@ El puerto predeterminado local del servicio es `3000`.
 
 ```powershell
 Set-Location .\backend-personal
-npm install
+npm.cmd ci
 Copy-Item .env.example .env
 # Completa .env únicamente en tu equipo.
-npm start
+npm.cmd start
 ```
 
 El puerto de desarrollo predeterminado es `3002`. Para funcionar localmente, `GESTION_API_URL` debe apuntar al servicio de gestión y `JWT_SECRET` debe coincidir con el usado para firmar los JWT.
@@ -206,15 +206,15 @@ El puerto de desarrollo predeterminado es `3002`. Para funcionar localmente, `GE
 
 ```powershell
 Set-Location .\frontend-personal
-npm install
+npm.cmd ci
 Copy-Item .env.example .env
-npm run web
+npm.cmd run web
 ```
 
 El servidor Expo web local usa `http://localhost:8081`. Para crear los artefactos exportados:
 
 ```powershell
-npm run build
+npm.cmd run build
 ```
 
 El script existente ejecuta `expo export --platform all`; esto construye los artefactos configurados por Expo, pero no prueba la aplicación en un dispositivo Android.
@@ -236,15 +236,18 @@ Los valores secretos se configuran localmente o en el panel del proveedor. Las v
 | Autenticación | `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET`, `FACEBOOK_GRAPH_VERSION`, `FACEBOOK_CALLBACK_URL` | Cliente, versión Graph y callback de Facebook. |
 | Autenticación | `APP_REDIRECT_URL` | Retorno legado local para Postman; usar solo con la opción local habilitada. |
 | Autenticación | `APP_REDIRECT_ANDROID_URL`, `APP_REDIRECT_WEB_URL` | Retornos autorizados para la app nativa y la web. En producción el código exige los destinos aprobados descritos en la sección 13. |
-| Gestión | `PORT`, `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN` | Puerto, PostgreSQL, validación JWT y origen CORS. El servicio usa `3000` localmente si no se define el puerto. |
+| Gestión | `PORT`, `NODE_ENV`, `DATABASE_URL`, `JWT_SECRET` | Puerto, entorno, conexión PostgreSQL y verificación JWT. El puerto local por defecto es `3000`. |
 | Reportes | `PORT`, `REPORTES_PORT`, `NODE_ENV` | En producción usa `PORT`; en local puede usar `REPORTES_PORT` (predeterminado `3002`). |
-| Reportes | `JWT_SECRET`, `GESTION_API_URL`, `CORS_ORIGIN` | Verificación JWT, URL de gestión y origen CORS. En producción `GESTION_API_URL` debe usar HTTPS. |
+| Reportes | `JWT_SECRET`, `GESTION_API_URL` | Verificación JWT y URL de gestión. En producción `GESTION_API_URL` debe usar HTTPS. |
+| Gestión y reportes | `CORS_ORIGINS`, `CORS_ORIGIN` | Lista explícita separada por comas. `CORS_ORIGIN` es una alternativa si la variable plural está vacía o ausente. En producción la lista debe incluir el origen de Vercel. |
 | Frontend | `EXPO_PUBLIC_AUTH_API_URL`, `EXPO_PUBLIC_GESTION_API_URL`, `EXPO_PUBLIC_REPORTES_API_URL` | URLs públicas de las tres APIs. |
 | Frontend | `EXPO_PUBLIC_OAUTH_HABILITADO` | Control de interfaz para habilitar OAuth. El ejemplo del repositorio lo deja en `false`. |
 
 El archivo de ejemplo de autenticación usa callbacks localhost y muestra comentarios con los callbacks de producción. Configura los valores reales en el entorno correspondiente; no subas un `.env` con secretos.
 
 ## 11. Configuración de PostgreSQL en Supabase
+
+La carpeta `parametrization/` de `main` reúne los scripts SQL iniciales y la migración histórica, según la estructura confirmada en la sección 10 del enunciado.
 
 Autenticación y gestión usan PostgreSQL. El código consulta los esquemas `authentication` y `personal_management`; reportes obtiene sus datos mediante la API de gestión y no necesita una base propia.
 
@@ -257,13 +260,13 @@ Autenticación y gestión usan PostgreSQL. El código consulta los esquemas `aut
 
 Para inicializar una base vacía, abre el SQL Editor del proyecto de prueba y ejecuta estos archivos por separado, en este orden. Usa el rol `postgres` para reproducir la propiedad de los esquemas, las tablas y las secuencias.
 
-1. [`sql/01_authentication.sql`](sql/01_authentication.sql) crea las tablas de autenticación, incluidas las columnas vigentes del retorno OAuth y PKCE.
-2. [`sql/02_personal_management.sql`](sql/02_personal_management.sql) crea las tablas de gestión de personal.
-3. [`sql/03_datos_ficticios.sql`](sql/03_datos_ficticios.sql) carga ejemplos de gestión. Ejecútalo una sola vez en el entorno de prueba. Para crear cuentas de prueba, usa el flujo normal de registro y verificación.
+1. [`parametrization/sql/01_authentication.sql`](parametrization/sql/01_authentication.sql) crea las tablas de autenticación, incluidas las columnas vigentes del retorno OAuth y PKCE.
+2. [`parametrization/sql/02_personal_management.sql`](parametrization/sql/02_personal_management.sql) crea las tablas de gestión de personal.
+3. [`parametrization/sql/03_datos_ficticios.sql`](parametrization/sql/03_datos_ficticios.sql) carga ejemplos de gestión. Ejecútalo una sola vez en el entorno de prueba. Para crear cuentas de prueba, usa el flujo normal de registro y verificación.
 
 Los scripts iniciales habilitan RLS en las diez tablas y lo dejan sin forzar, sin políticas declaradas ni permisos nuevos para `PUBLIC`, `anon` o `authenticated`. La aplicación accede a PostgreSQL mediante los microservicios de autenticación y gestión. Los permisos efectivos dependen del rol de conexión, la herencia de roles y la configuración de PostgreSQL.
 
-La [migración histórica de retorno OAuth](migrations/001_retorno_oauth_seguro.sql) solo es necesaria en instalaciones anteriores donde falten esas columnas y ya existan las tablas OAuth. Una instalación nueva ya las incluye en el primer script.
+La [migración histórica de retorno OAuth](parametrization/migrations/001_retorno_oauth_seguro.sql) solo es necesaria en instalaciones anteriores donde falten esas columnas y ya existan las tablas OAuth. Una instalación nueva ya las incluye en el primer script.
 
 ## 12. Endpoints, parámetros y autenticación requerida
 
@@ -337,9 +340,9 @@ Todas las rutas siguientes están protegidas por JWT:
 
 Los códigos de verificación del registro se guardan como HMAC-SHA256, vencen a los 15 minutos y tienen un máximo de cinco intentos. El reenvío invalida los códigos anteriores. Los mensajes de reenvío no revelan si una cuenta existe.
 
-El envío de correo se hace después de crear la cuenta y guardar el hash del código. Si EmailJS falla, el servicio registra un error acotado y responde `503`; la cuenta queda pendiente y puede solicitar un nuevo código mediante el endpoint de reenvío. La plantilla de EmailJS recibe `to_email`, `nombre` y `codigo`; configura `to_email` como destinatario de la plantilla y usa los otros campos para personalizar el mensaje.
+El envío de correo se hace después de crear la cuenta y guardar el hash del código. Si falla el envío por EmailJS, el servicio responde `503` y registra el estado HTTP de la solicitud. La cuenta queda pendiente y puede solicitar un nuevo código mediante el endpoint de reenvío. La plantilla de EmailJS recibe `to_email`, `nombre` y `codigo`; configura `to_email` como destinatario de la plantilla y usa los otros campos para personalizar el mensaje.
 
-El endpoint de verificación devuelve `200` al completar y errores controlados para código inválido o expirado; el login devuelve `200`, `401` para credenciales incorrectas y `403` para cuenta no verificada. Un código OAuth de intercambio inválido, vencido o reutilizado se rechaza con `400`.
+El endpoint de verificación devuelve `200` al completar y errores controlados para código inválido o expirado; el login devuelve `200`, `401` para credenciales incorrectas y `403` para cuenta no verificada. El canje OAuth acepta `codigo` o `code` y devuelve `401` si el código es inválido, vencido o utilizado.
 
 ### Google y Facebook
 
@@ -363,14 +366,15 @@ El backend valida explícitamente los destinos y callbacks:
 - Destinos localhost se admiten para desarrollo bajo las validaciones del código.
 - El retorno legado de Postman requiere `NODE_ENV=development` y `OAUTH_ALLOW_LEGACY_POSTMAN=true`; la opción está deshabilitada por defecto.
 
-No uses URLs arbitrarias para callbacks ni redirecciones. La rúbrica describe `APP_REDIRECT_URL` como retorno de entrega; el código revisado separa los retornos web y Android y reserva `APP_REDIRECT_URL` para el flujo legado local opt-in. OAuth en producción todavía no está confirmado mediante una prueba completa de proveedor y cliente.
+No uses URLs arbitrarias para callbacks ni redirecciones. El requisito académico incluye `APP_REDIRECT_URL` configurable. Hoy la variable se reserva al flujo legado local con activación explícita. Los clientes web y Android usan sus propios destinos validados. La aceptación del retorno local queda pendiente de confirmación con el profesor. OAuth en producción todavía no está confirmado mediante una prueba completa de proveedor y cliente.
 
 ## 14. CORS, cookies y encabezados de seguridad
 
 ### CORS
 
 - **Autenticación:** usa `CORS_ORIGINS` como lista explícita; en producción exige el origen Vercel autorizado. Admite orígenes localhost en desarrollo. Las solicitudes nativas o sin `Origin` no reciben encabezados CORS; CORS no reemplaza la autorización JWT.
-- **Gestión y reportes:** el código actual usa `CORS_ORIGIN || '*'`. Para producción se debe configurar el origen frontend exacto en cada servicio; el valor comodín por defecto es una limitación pendiente de endurecimiento.
+- **Gestión y reportes:** ambos usan una lista explícita. En desarrollo, los orígenes por defecto son `http://localhost:8081` y `http://127.0.0.1:8081`. En producción exigen `https://frontend-personal-gamma.vercel.app` en la lista. Los preflight autorizados permiten `Authorization` y `Content-Type`. Reportes expone `Content-Disposition` al navegador.
+- Las solicitudes sin `Origin`, como Android, Postman y la comunicación entre servicios, siguen llegando a las rutas. Las rutas protegidas validan el JWT.
 
 ### Cookies y sesión
 
@@ -395,22 +399,25 @@ No se atribuyen patrones como Singleton o Facade porque no son necesarios para e
 
 - Los modelos de dominio usan campos privados (`#`) y exponen getters, setters y serialización controlada.
 - La cuenta de autenticación no incluye contraseña ni hash en su representación pública.
-- Registro: correo validado y normalizado, nombre obligatorio y contraseña de al menos ocho caracteres y hasta 72 bytes. El código no exige una combinación específica de mayúsculas, minúsculas o números.
+- El registro valida y normaliza el correo y exige nombre y una contraseña de al menos ocho caracteres, con una mayúscula, una minúscula y un número, y un máximo de 72 bytes UTF-8. El inicio de sesión conserva su validación para las cuentas existentes.
 - Verificación: código de seis dígitos, expiración e intentos limitados.
 - Gestión: persona con nombre, apellido, ciudad y fecha `AAAA-MM-DD` válida y no futura; nombre, apellido y ciudad hasta 100 caracteres; nombre de red hasta 60; IDs enteros positivos; teléfono con 7 a 15 dígitos (puede iniciar con `+`); tipo de teléfono dentro de una lista; URL social `http://` o `https://` con máximo 255 caracteres.
 - La edad se calcula en el servidor a partir de la fecha de nacimiento; al crear una persona se ignoran los campos de edad y estado que pudiera enviar el cliente. El borrado de persona es lógico (`estado = 0`) y los listados excluyen personas inactivas.
 - Los perfiles sociales validan la existencia de la persona y la red. La unicidad y las restricciones relacionales de PostgreSQL producen conflictos controlados; el manejador de gestión traduce errores de clave foránea a `409`.
 - Las consultas SQL usan la biblioteca `postgres` y parámetros/plantillas para evitar concatenar valores de usuario directamente.
 - Los tres servicios devuelven errores con el formato `{ "error": "...", "detalles": [] }`. Los errores de validación devuelven estado HTTP y detalles; gestión traduce errores comunes de PostgreSQL (duplicado, clave foránea y restricción CHECK) a respuestas controladas.
-- Las respuestas de error ocultan las trazas y los detalles internos al cliente. Gestión registra el objeto de error con `console.error`; hay que revisar la política de logs del despliegue y no registrar contraseñas, JWT, códigos temporales ni secretos.
+- Cada servicio centraliza el tratamiento de errores en `src/middlewares/errorHandler.js`. El JSON inválido devuelve `400` con un mensaje fijo y los errores internos ocultan consultas, trazas y datos de conexión.
+- `src/middlewares/registrarActividad.js` registra por respuesta finalizada la fecha UTC, el método, la plantilla de ruta, el estado HTTP y la duración en milisegundos. Los registros omiten parámetros, cuerpos, cookies, credenciales y tokens.
 
 ## 17. Generación de reportes PDF
 
 `GET /api/reportes/personas` valida el JWT, toma el correo del usuario autenticado y consulta `GET /api/usuarios/completo` por HTTPS con un timeout de 15 segundos. Si gestión no responde o devuelve datos inválidos, reportes responde con `502` o `503` en JSON en lugar de generar un documento incompleto. La ruta devuelve `401` si falta o no es válido el JWT.
 
-PDFKit genera un PDF tamaño A4 que incluye fecha en zona `America/Bogota`, solicitante, total de personas activas, datos personales, teléfonos activos y perfiles sociales. El documento agrega páginas y numeración cuando corresponde; si no hay personas activas muestra un mensaje. El nombre entregado sigue el formato `reporte_personas_AAAA-MM-DD.pdf`. La descarga establece `Content-Type: application/pdf`, `Content-Disposition: attachment` y `Cache-Control: no-store`.
+PDFKit genera un PDF tamaño A4 que incluye fecha en zona `America/Bogota`, solicitante, total de personas activas, datos personales y perfiles sociales. Para cada persona activa incluye sus teléfonos activos e inactivos con número, tipo y estado explícito. El documento agrega páginas y numeración cuando corresponde; si no hay personas activas muestra un mensaje. El nombre entregado sigue el formato `reporte_personas_AAAA-MM-DD.pdf`. La descarga establece `Content-Type: application/pdf`, `Content-Disposition: attachment` y `Cache-Control: no-store`.
 
-**Diferencia frente a la rúbrica:** el generador filtra y muestra únicamente teléfonos activos, sin imprimir el estado de cada teléfono ni los inactivos. La rúbrica pide el número, tipo y estado de todos los teléfonos; esta parte del contenido no está completa. El servicio de reportes no mantiene una base de datos propia.
+El generador muestra un mensaje cuando una persona carece de teléfonos o perfiles. La consulta a gestión conserva la selección de personas activas. El servicio de reportes no mantiene una base de datos propia.
+
+El PDF de ejemplo usa seis personas ficticias y muestra teléfonos activos e inactivos, perfiles sociales y numeración en dos páginas. [Ver PDF de ejemplo](docs/reporte_ejemplo.pdf)
 
 ## 18. Integración con el frontend React Native
 
@@ -460,9 +467,11 @@ En cada servicio configura las variables requeridas para ese microservicio. Rend
 
 Conecta el repositorio `Anita023/frontend-personal`, rama `main`, y configura las variables `EXPO_PUBLIC_*` con las URLs de producción. El proyecto tiene `npm run build` para `expo export --platform all`; verifica en Vercel que la salida web (`dist`) y las reglas de `vercel.json` correspondan a la configuración del proyecto. El archivo de rewrites estático conserva los recursos exportados de Expo y permite resolver las rutas de la app al acceder directamente o actualizar el navegador.
 
-No actives OAuth en producción hasta validar configuración de proveedores, callbacks y retorno real desde la web/app. La publicación no debe utilizarse para evadir avisos del navegador.
+No actives OAuth en producción hasta validar configuración de proveedores, callbacks y retorno real desde la web/app. Mantén OAuth sin probar mientras persista la advertencia de seguridad de Chrome.
 
 ## 21. Enlaces de los servicios publicados
+
+[Repositorio del backend](https://github.com/Anita023/Trabajo_Final) · [Repositorio del frontend](https://github.com/Anita023/frontend-personal)
 
 | Componente | URL |
 |---|---|
@@ -473,35 +482,33 @@ No actives OAuth en producción hasta validar configuración de proveedores, cal
 
 ## 22. Resultados reales de las pruebas realizadas
 
-| Comprobación | Resultado registrado | Alcance |
-|---|---|---|
-| Disponibilidad de enlaces publicados | **HTTP 200** en `GET /` de las tres APIs y en la página inicial de Vercel, comprobado el 2 de diciembre de 2026. | Solo confirma que las URLs responden; no valida registro, OAuth, CRUD ni descarga del PDF. |
-| Pruebas unitarias de seguridad del backend de autenticación | **11 aprobadas** con `node --test` / `npm test`. | Validaciones de sesión, OAuth, PKCE, destinos, CORS y encabezados cubiertos por la suite del servicio. |
-| Comprobaciones de producción del servicio de autenticación | **8 aprobadas** después del despliegue informado con commit `e87f2c9`. | HTTP redirige a HTTPS y HTTPS responde; HSTS; CORS con el origen Vercel autorizado y sin permiso para origen ajeno; `X-Content-Type-Options`; `X-Frame-Options`; `Referrer-Policy`; `Cache-Control`. |
-| `npm audit` de autenticación | **0 vulnerabilidades** en el resultado registrado. | Auditoría de dependencias del backend de autenticación; no representa auditoría de todos los repositorios. |
-| `npm audit` del frontend | **3 vulnerabilidades moderadas** transitivas asociadas a la cadena Expo/`minimatch` en el resultado registrado. | No se aplicó `npm audit fix --force` ni un downgrade incompatible de Expo. Se requiere revisar futuras actualizaciones compatibles. |
-| Exportación Expo web y Android | Ambas exportaciones completaron correctamente. | La exportación Android no es una prueba en dispositivo físico. |
-| Pruebas completas OAuth en producción | **Pendientes.** | No se inició un flujo OAuth real para esta comprobación de documentación. |
-| Google Safe Browsing | **Pendiente de revisión.** | No se declara resuelto ni se recomienda eludir la advertencia del navegador. |
+| Grupo | Aprobadas | Alcance |
+|---|---:|---|
+| Autenticación | 32 | Registro, errores, sesión y canje OAuth con datos ficticios o mocks. |
+| Gestión | 12 | Errores, JWT y CORS con pruebas HTTP locales. |
+| Reportes | 25 | Contenido y paginación del PDF, fallos de gestión y CORS. |
+| Frontend | 7 | Validación del formulario y compatibilidad del inicio de sesión. |
+| **Total automatizadas** | **76** | Suites de Node.js. |
+| Funcionales web | 10 | Comprobaciones manuales aprobadas. |
+| Funcionales Android | 11 | Comprobaciones aprobadas mediante Expo Go, con OAuth deshabilitado. |
+| **Total acumulado** | **97** | 76 automatizadas y 21 funcionales. |
 
-Los servicios de gestión y reportes no tienen una suite automatizada de pruebas configurada en sus scripts `npm test` actuales.
+Las suites de los tres servicios se ejecutan con `npm.cmd test`. En el frontend, la suite se ejecuta con `node --test test/validacionAuth.test.mjs`.
+
+La comprobación pública del paso 58.1 obtuvo HTTP 200 en los GET de estado y en `/oauth-retorno`, validó el preflight de los tres servicios y comprobó HTTP 401 sin JWT. La revisión del PDF ficticio de dos páginas y la exportación Expo web y Android forman parte de la evidencia previa. El total acumulado de la tabla corresponde únicamente a las suites y a los recorridos funcionales contabilizados.
 
 ## 23. Limitaciones y pruebas pendientes
 
-- Google Safe Browsing sigue pendiente de revisión; el informe sin datos no confirma por sí solo que el dominio sea seguro o inseguro.
-- El login OAuth de Google/Facebook en producción no está confirmado mediante una prueba end-to-end.
-- No se ha afirmado que Android haya sido probado físicamente.
-- Quedan pendientes `parametrization/`, `docs/evidencias/` y `docs/reporte_ejemplo.pdf`.
-- La rúbrica describe `APP_REDIRECT_URL` como el retorno de prueba de entrega, mientras el código reserva esa variable para Postman local y usa `APP_REDIRECT_WEB_URL` / `APP_REDIRECT_ANDROID_URL` para los clientes. Confirmar con el instructor si este contrato distinto es aceptable antes de la entrega.
-- Los servicios de gestión y reportes permiten `CORS_ORIGIN='*'` como valor por defecto en el código. Debe configurarse explícitamente el origen del frontend en producción y verificarse su comportamiento.
-- La contraseña tiene mínimo de ocho caracteres, pero el código no impone reglas de mayúscula/minúscula/número.
-- El `.env.example` de autenticación declara `PORT=3000`, aunque el fallback de código es `3001`; el valor del archivo prevalece cuando se copia.
-- El servicio de gestión no incluye un `.env.example` rastreado.
-- La auditoría frontend registró tres hallazgos moderados; resolverlos requiere una actualización compatible evaluada, no un downgrade forzado.
-- No se reportan como realizadas pruebas de entrega de correo a destinatarios reales, un recorrido OAuth completo con Google/Facebook, regresión CRUD integral, validación visual completa del PDF ni pruebas de carga.
+- OAuth real en producción sigue pendiente por la advertencia de seguridad de Chrome. Se envió una solicitud de revisión a Google y su resolución sigue sin confirmarse. Mantén suspendidas las pruebas con proveedores mientras persista la advertencia.
+- OAuth en Android requiere una development build. Las comprobaciones de Expo Go se realizaron con OAuth deshabilitado.
+- El retorno académico mediante `APP_REDIRECT_URL` queda pendiente de confirmación con el profesor. La implementación actual lo admite para el flujo legado local.
+- El registro y las operaciones de escritura se probaron anteriormente. Después de las últimas correcciones no se repitió el recorrido integral de escritura. Actualmente no hay una base de datos aislada para repetirlo.
+- Los scripts SQL están disponibles para una instalación nueva. Su ejecución integral en una base aislada queda pendiente.
+- La organización de las capturas queda pendiente.
+- Una auditoría anterior del frontend registró tres hallazgos moderados transitivos asociados a Expo y `minimatch`. Su estado actual no se volvió a comprobar.
 
 ## 24. Autoría y conclusiones
 
 Proyecto académico individual de **Anita023**, aprendiz del SENA. La solución separa autenticación, gestión y reportes, integra una interfaz Expo y documenta los controles que sí existen en el código revisado.
 
-La arquitectura permite desarrollar y desplegar cada API de manera independiente. Para sustentar el proyecto con rigor, conviene completar los pendientes indicados —especialmente las evidencias, las pruebas automatizadas de gestión y reportes y la validación controlada de OAuth— y volver a comprobar la configuración productiva antes de afirmar que esas capacidades están verificadas.
+La arquitectura permite desarrollar y desplegar cada API de manera independiente. La entrega distingue las comprobaciones automatizadas, los recorridos funcionales aprobados y las validaciones de OAuth aún pendientes.
