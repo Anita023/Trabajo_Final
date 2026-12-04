@@ -1,5 +1,5 @@
 const express = require('express');
-const cors = require('cors');
+const { cargarOrigenesPermitidos, crearCors } = require('./config/cors');
 const auth = require('./middlewares/auth');
 const AppError = require('./errors/AppError');
 const errorHandler = require('./middlewares/errorHandler');
@@ -10,8 +10,8 @@ const app = express();
 app.use(registrarActividad(['/api/usuarios', '/api/telefonos', '/api/redes-sociales', '/api/perfiles-sociales']));
 
 // Configurar CORS
-app.use(cors({
-  origin: process.env.CORS_ORIGIN || '*'
+app.use(crearCors(cargarOrigenesPermitidos(process.env), {
+  methods: ['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'OPTIONS']
 }));
 
 // Permitir recibir datos JSON
