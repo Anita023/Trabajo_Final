@@ -255,7 +255,15 @@ Autenticación y gestión usan PostgreSQL. El código consulta los esquemas `aut
 5. Mantén las tablas en los esquemas `authentication` y `personal_management`, no en `public`; cada servicio consulta únicamente su esquema.
 6. No actives Supabase Auth: las cuentas de la aplicación pertenecen al servicio propio de autenticación.
 
-La rama `main` no contiene un DDL completo de creación inicial de tablas. La migración `migrations/001_retorno_oauth_seguro.sql`, disponible en la rama de autenticación, es incremental y presupone tablas existentes; no basta por sí sola para inicializar una base vacía. La rama de gestión tampoco incluye migraciones SQL rastreadas. Por eso, antes de instalar desde cero hay que completar y validar el esquema inicial conforme a los repositorios y modelos, sin asumir que una migración parcial crea todas las tablas.
+Para inicializar una base vacía, abre el SQL Editor del proyecto de prueba y ejecuta estos archivos por separado, en este orden. Usa el rol `postgres` para reproducir la propiedad de los esquemas, las tablas y las secuencias.
+
+1. [`sql/01_authentication.sql`](sql/01_authentication.sql) crea las tablas de autenticación, incluidas las columnas vigentes del retorno OAuth y PKCE.
+2. [`sql/02_personal_management.sql`](sql/02_personal_management.sql) crea las tablas de gestión de personal.
+3. [`sql/03_datos_ficticios.sql`](sql/03_datos_ficticios.sql) carga ejemplos de gestión. Ejecútalo una sola vez en el entorno de prueba. Para crear cuentas de prueba, usa el flujo normal de registro y verificación.
+
+Los scripts iniciales habilitan RLS en las diez tablas y lo dejan sin forzar, sin políticas declaradas ni permisos nuevos para `PUBLIC`, `anon` o `authenticated`. La aplicación accede a PostgreSQL mediante los microservicios de autenticación y gestión. Los permisos efectivos dependen del rol de conexión, la herencia de roles y la configuración de PostgreSQL.
+
+La [migración histórica de retorno OAuth](migrations/001_retorno_oauth_seguro.sql) solo es necesaria en instalaciones anteriores donde falten esas columnas y ya existan las tablas OAuth. Una instalación nueva ya las incluye en el primer script.
 
 ## 12. Endpoints, parámetros y autenticación requerida
 
@@ -476,8 +484,7 @@ Los servicios de gestión y reportes no tienen una suite automatizada de pruebas
 - Google Safe Browsing sigue pendiente de revisión; el informe sin datos no confirma por sí solo que el dominio sea seguro o inseguro.
 - El login OAuth de Google/Facebook en producción no está confirmado mediante una prueba end-to-end.
 - No se ha afirmado que Android haya sido probado físicamente.
-- No hay DDL completo de inicialización de la base ni migraciones rastreadas de gestión en el árbol de `main`; la migración OAuth disponible es incremental.
-- La rúbrica pide en `main` scripts SQL para los dos esquemas y datos ficticios; no se encontraron esos scripts. Tampoco se encontraron `parametrization/`, una colección Postman exportada, `docs/evidencias/` ni `docs/reporte_ejemplo.pdf`.
+- Quedan pendientes `parametrization/`, la colección Postman exportada, `docs/evidencias/` y `docs/reporte_ejemplo.pdf`.
 - La rúbrica describe `APP_REDIRECT_URL` como el retorno de prueba de entrega, mientras el código reserva esa variable para Postman local y usa `APP_REDIRECT_WEB_URL` / `APP_REDIRECT_ANDROID_URL` para los clientes. Confirmar con el instructor si este contrato distinto es aceptable antes de la entrega.
 - Los servicios de gestión y reportes permiten `CORS_ORIGIN='*'` como valor por defecto en el código. Debe configurarse explícitamente el origen del frontend en producción y verificarse su comportamiento.
 - La contraseña tiene mínimo de ocho caracteres, pero el código no impone reglas de mayúscula/minúscula/número.
