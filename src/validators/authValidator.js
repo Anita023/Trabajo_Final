@@ -36,12 +36,15 @@ function validarRegistro(datos = {}) {
 
     if (
         typeof datos.password !== 'string' ||
-        datos.password.length < 8 ||
-        Buffer.byteLength(datos.password, 'utf8') > 72
+        [...datos.password].length < 8 ||
+        Buffer.byteLength(datos.password, 'utf8') > 72 ||
+        !/\p{Lu}/u.test(datos.password) ||
+        !/\p{Ll}/u.test(datos.password) ||
+        !/\p{Nd}/u.test(datos.password)
     ) {
         detalles.push({
             campo: 'password',
-            mensaje: 'Debe tener mínimo 8 caracteres y máximo 72 bytes'
+            mensaje: 'Debe tener al menos 8 caracteres, una mayúscula, una minúscula y un número, con un máximo de 72 bytes UTF-8'
         });
     }
 
