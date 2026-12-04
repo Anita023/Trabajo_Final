@@ -84,7 +84,7 @@ El repositorio backend organiza los servicios en ramas independientes:
 | Rama | Contenido |
 |---|---|
 | `main` | README general, scripts SQL y colección Postman. |
-| `srv-autenticacion` | Código del servicio de autenticación. Revisión local `8c9c26b`. |
+| `srv-autenticacion` | Código del servicio de autenticación. Commit publicado `b71cccd`. |
 | `srv-gestion` | Código del servicio de gestión. Revisión local `93e5338`. |
 | `srv-reportes` | Código del servicio de reportes. Revisión local `300142d`. |
 
@@ -234,7 +234,7 @@ Los valores secretos se configuran localmente o en el panel del proveedor. Las v
 | Autenticación | `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, `EMAILJS_PUBLIC_KEY`, `EMAILJS_PRIVATE_KEY` | Envío de códigos de verificación por correo. |
 | Autenticación | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` | Cliente y callback de Google OAuth. |
 | Autenticación | `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET`, `FACEBOOK_GRAPH_VERSION`, `FACEBOOK_CALLBACK_URL` | Cliente, versión Graph y callback de Facebook. |
-| Autenticación | `APP_REDIRECT_URL` | Retorno legado local para Postman; usar solo con la opción local habilitada. |
+| Autenticación | `OAUTH_MODO_ACADEMICO`, `APP_REDIRECT_URL` | Con `true` y `plataforma=academico`, seleccionan el retorno académico. En producción solo se admite `https://personal-autenticacion.onrender.com/api/auth/oauth/resultado` y se exige PKCE. El modo académico exige PKCE también en desarrollo. |
 | Autenticación | `APP_REDIRECT_ANDROID_URL`, `APP_REDIRECT_WEB_URL` | Retornos autorizados para la app nativa y la web. En producción el código exige los destinos aprobados descritos en la sección 13. |
 | Gestión | `PORT`, `NODE_ENV`, `DATABASE_URL`, `JWT_SECRET` | Puerto, entorno, conexión PostgreSQL y verificación JWT. El puerto local por defecto es `3000`. |
 | Reportes | `PORT`, `REPORTES_PORT`, `NODE_ENV` | En producción usa `PORT`; en local puede usar `REPORTES_PORT` (predeterminado `3002`). |
@@ -281,13 +281,13 @@ Las tablas muestran las rutas montadas por las aplicaciones. Los tres servicios 
 | `POST /api/auth/reenviar-verificacion` | JSON: `correo`. | Pública |
 | `POST /api/auth/login` | JSON: `correo`, `password`. | Pública |
 | `GET /api/auth/perfil` | Sin parámetros; identifica la cuenta desde el JWT. | Bearer JWT |
-| `GET /api/auth/google` | Query: `plataforma` (`web` o `android`), `desafio` (64 caracteres hexadecimales). | Inicio OAuth; PKCE requerido en flujos web/nativos de producción |
+| `GET /api/auth/google` | Query: `plataforma` (`web`, `android` o `academico` con el modo habilitado), `desafio` (64 caracteres hexadecimales). | Inicio OAuth; PKCE requerido en los flujos web, Android y académico |
 | `GET /api/auth/google/callback` | Query entregada por Google: `code`, `state` (o error); además requiere la cookie de estado del navegador. | Callback OAuth con validación de `state` |
-| `GET /api/auth/facebook` | Query: `plataforma` (`web` o `android`), `desafio` (64 caracteres hexadecimales). | Inicio OAuth; PKCE requerido en flujos web/nativos de producción |
+| `GET /api/auth/facebook` | Query: `plataforma` (`web`, `android` o `academico` con el modo habilitado), `desafio` (64 caracteres hexadecimales). | Inicio OAuth; PKCE requerido en los flujos web, Android y académico |
 | `GET /api/auth/facebook/callback` | Query entregada por Facebook: `code`, `state` (o error); además requiere la cookie de estado del navegador. | Callback OAuth con validación de `state` |
 | `POST /api/auth/oauth/verificar-correo` | JSON: `solicitud`, `codigo` (seis dígitos) y `verificador` PKCE. | Pública con solicitud temporal de verificación |
 | `POST /api/auth/oauth/token` | JSON con `codigo` temporal (también admite `code`) y `verificador` PKCE. Devuelve HTTP 401 si el código es inválido, utilizado o vencido. | Pública con código temporal de un solo uso |
-| `GET /api/auth/oauth/resultado` | Query: `code` o `requiereVerificacion=true&solicitud=...`. Endpoint de asistencia del flujo manual. | Pública; reservar las pruebas manuales para desarrollo |
+| `GET /api/auth/oauth/resultado` | Query: `codigo` o su alias `code`, o `requiereVerificacion=true&solicitud=...`. Muestra el resultado en JSON. | Pública con respuesta sin caché y sin JWT |
 
 Las rutas para iniciar OAuth tienen limitación de frecuencia. El endpoint de resultado no sustituye al intercambio seguro de código por JWT.
 
@@ -366,7 +366,7 @@ El backend valida explícitamente los destinos y callbacks:
 - Destinos localhost se admiten para desarrollo bajo las validaciones del código.
 - El retorno legado de Postman requiere `NODE_ENV=development` y `OAUTH_ALLOW_LEGACY_POSTMAN=true`; la opción está deshabilitada por defecto.
 
-No uses URLs arbitrarias para callbacks ni redirecciones. El requisito académico incluye `APP_REDIRECT_URL` configurable. Hoy la variable se reserva al flujo legado local con activación explícita. Los clientes web y Android usan sus propios destinos validados. La aceptación del retorno local queda pendiente de confirmación con el profesor. OAuth en producción todavía no está confirmado mediante una prueba completa de proveedor y cliente.
+El modo académico usa `APP_REDIRECT_URL` como destino validado cuando el inicio envía `plataforma=academico` y el desafío PKCE. En producción se admite exclusivamente la ruta HTTPS del propio servicio. Para la revisión en clase con la app, usa `plataforma=android` y `APP_REDIRECT_ANDROID_URL=frontend-personal://oauth-retorno` con una development build. El cliente web conserva su retorno independiente.
 
 ## 14. CORS, cookies y encabezados de seguridad
 
@@ -445,9 +445,29 @@ La ruta `app/oauth-retorno.js` recibe el retorno web, y `vercel.json` contiene r
 
 Las carpetas de Google y Facebook incluyen el inicio y el callback de cada proveedor. La comprobación del inicio en Postman valida el 302 sin seguir la redirección. El flujo interactivo debe comenzar en un cliente local de prueba y continuar en el mismo navegador para conservar la cookie de estado. El proveedor invoca el callback automáticamente. Las solicitudes de callback en la colección sirven de referencia y omiten el envío desde Postman.
 
-Para PKCE, usa los valores del cliente de prueba. `oauthPlataforma` admite `web` o `android`, y `oauthDesafio` es el SHA-256 hexadecimal del verificador original. Las solicitudes de verificación y canje, compartidas en la carpeta de Google, también sirven para Facebook. Si el cliente devuelve una solicitud de verificación, completa `oauthSolicitud`, `codigoVerificacion` y `oauthVerificador`. La respuesta guarda el código temporal. Si el cliente ya devolvió un código temporal, completa `oauthCodigoTemporal` directamente. Canjéalo con el mismo verificador antes de que expire o se consuma. La colección envía `codigo` y guarda el JWT al recibir HTTP 200. En la carpeta de pruebas negativas, un código ficticio mal formado comprueba HTTP 401.
+Para PKCE, usa los valores del cliente de prueba. `oauthPlataforma` admite `web`, `android` o `academico` si el modo está habilitado, y `oauthDesafio` es el SHA-256 hexadecimal del verificador original. Las solicitudes de verificación y canje, compartidas en la carpeta de Google, también sirven para Facebook. Si el cliente devuelve una solicitud de verificación, completa `oauthSolicitud`, `codigoVerificacion` y `oauthVerificador`. La respuesta guarda el código temporal. Si el cliente ya devolvió un código temporal, completa `oauthCodigoTemporal` directamente. Canjéalo con el mismo verificador antes de que expire o se consuma. La colección envía `codigo` y guarda el JWT al recibir HTTP 200. En la carpeta de pruebas negativas, un código ficticio mal formado comprueba HTTP 401.
 
 La variante heredada solo se documenta para desarrollo local. Requiere `NODE_ENV=development`, `OAUTH_ALLOW_LEGACY_POSTMAN=true` y un `APP_REDIRECT_URL` local con la ruta `/api/auth/oauth/resultado`. Las solicitudes marcadas **legado local** omiten el verificador y requieren dejar vacío `oauthVerificador`. Usa esta variante únicamente si necesitas comprobar el destino heredado. Las credenciales, códigos y tokens quedan fuera de los archivos exportados.
+
+### Demostración académica con navegador y Postman
+
+Para un entorno local aislado, configura `OAUTH_MODO_ACADEMICO=true`, `APP_REDIRECT_URL=http://localhost:3001/api/auth/oauth/resultado` y conserva `OAUTH_ALLOW_LEGACY_POSTMAN=false`. En un despliegue autorizado, conserva el modo legado deshabilitado y usa exactamente `https://personal-autenticacion.onrender.com/api/auth/oauth/resultado` como `APP_REDIRECT_URL`. Las pruebas reales en producción quedan suspendidas mientras persista la advertencia de seguridad de Chrome.
+
+1. Genera un par PKCE para un solo intento en PowerShell. La terminal muestra únicamente la URL de inicio con el desafío.
+
+   ```powershell
+   $baseOAuth = 'http://localhost:3001'
+   $proveedorOAuth = 'google' # También puede ser facebook
+   $pkce = node -e "const c=require('node:crypto');const v=c.randomBytes(32).toString('hex');console.log(JSON.stringify({verificador:v,desafio:c.createHash('sha256').update(v).digest('hex')}));" | ConvertFrom-Json
+   "$baseOAuth/api/auth/${proveedorOAuth}?plataforma=academico&desafio=$($pkce.desafio)"
+   ```
+
+2. Abre esa URL en el navegador y completa el recorrido en la misma sesión para conservar la cookie de `state`. El destino muestra el JSON de `/api/auth/oauth/resultado`. La URL de retorno lleva `codigo` y el JSON conserva el campo `code` para los clientes existentes.
+3. Si el retorno indica `requiereVerificacion`, envía `solicitud`, el `codigo` recibido por correo y el `verificador` original como JSON a `POST /api/auth/oauth/verificar-correo`. Usa el código temporal que devuelve esa respuesta en el paso siguiente.
+4. En Postman, envía `POST /api/auth/oauth/token` con `Content-Type: application/json` y el cuerpo `{"codigo":"{{oauthCodigoTemporal}}","verificador":"{{oauthVerificador}}"}`. Guarda los valores solo en variables locales de prueba. Pasa el valor de `$pkce.verificador` de forma privada al cuerpo, fuera de la URL. El canje correcto responde `200` con el JWT en JSON. Un código inválido, vencido o ya canjeado responde `401`. Su vigencia es de cinco minutos.
+5. Usa la colección existente en el entorno local aislado. La colección limita las solicitudes de prueba al entorno local. Para una demostración publicada y autorizada, usa una solicitud manual específica de Postman, con las mismas restricciones de PKCE y sin exportar el JWT, el código ni el verificador. Elimina los valores de prueba al terminar.
+
+Si el usuario cancela la autenticación, el retorno académico responde HTTP `400` con el mensaje `Autenticación OAuth cancelada`. Si el acceso no puede completarse, responde HTTP `400` con `No se pudo completar la autenticación OAuth`, sin exponer información interna del proveedor. El endpoint de resultado no acredita por sí solo la validez del código; esta se comprueba durante el canje.
 
 ## 20. Despliegue en Render y Vercel
 
@@ -462,6 +482,14 @@ Despliega cada rama backend en un servicio Render independiente:
 | Reportes | `srv-reportes` | `npm install` | `npm start` |
 
 En cada servicio configura las variables requeridas para ese microservicio. Render debe proporcionar `PORT`; reportes debe usar la URL HTTPS publicada de gestión; autenticación debe tener los callback URLs de proveedor y retorno web autorizados. No subas secretos al repositorio.
+
+El modo académico se configuró en Render, según la confirmación de la autora, con:
+
+- `OAUTH_MODO_ACADEMICO=true`
+- `APP_REDIRECT_URL=https://personal-autenticacion.onrender.com/api/auth/oauth/resultado`
+- `OAUTH_ALLOW_LEGACY_POSTMAN=false`
+
+El commit `b71cccd` de `srv-autenticacion` coincide con la rama remota y obtuvo 45 pruebas automatizadas aprobadas. El despliegue fue reportado como exitoso y el 4 de diciembre de 2026 el endpoint de disponibilidad respondió HTTP `200`. Esta respuesta no identifica el commit activo ni confirma el recorrido OAuth real.
 
 ### Vercel: frontend
 
@@ -484,14 +512,14 @@ No actives OAuth en producción hasta validar configuración de proveedores, cal
 
 | Grupo | Aprobadas | Alcance |
 |---|---:|---|
-| Autenticación | 32 | Registro, errores, sesión y canje OAuth con datos ficticios o mocks. |
+| Autenticación | 45 | Registro, errores, sesión, seguridad, proxy y retorno académico OAuth con datos ficticios o mocks. |
 | Gestión | 12 | Errores, JWT y CORS con pruebas HTTP locales. |
 | Reportes | 25 | Contenido y paginación del PDF, fallos de gestión y CORS. |
 | Frontend | 7 | Validación del formulario y compatibilidad del inicio de sesión. |
-| **Total automatizadas** | **76** | Suites de Node.js. |
+| **Total automatizadas** | **89** | Suites de Node.js. |
 | Funcionales web | 10 | Comprobaciones manuales aprobadas. |
 | Funcionales Android | 11 | Comprobaciones aprobadas mediante Expo Go, con OAuth deshabilitado. |
-| **Total acumulado** | **97** | 76 automatizadas y 21 funcionales. |
+| **Total acumulado** | **110** | 89 automatizadas y 21 funcionales. |
 
 Las suites de los tres servicios se ejecutan con `npm.cmd test`. En el frontend, la suite se ejecuta con `node --test test/validacionAuth.test.mjs`.
 
@@ -501,7 +529,7 @@ La comprobación pública del paso 58.1 obtuvo HTTP 200 en los GET de estado y e
 
 - OAuth real en producción sigue pendiente por la advertencia de seguridad de Chrome. Se envió una solicitud de revisión a Google y su resolución sigue sin confirmarse. Mantén suspendidas las pruebas con proveedores mientras persista la advertencia.
 - OAuth en Android requiere una development build. Las comprobaciones de Expo Go se realizaron con OAuth deshabilitado.
-- El retorno académico mediante `APP_REDIRECT_URL` queda pendiente de confirmación con el profesor. La implementación actual lo admite para el flujo legado local.
+- El retorno académico mediante `APP_REDIRECT_URL` está implementado, probado con simulaciones y configurado en Render. Su recorrido completo con proveedores reales continúa pendiente.
 - El registro y las operaciones de escritura se probaron anteriormente. Después de las últimas correcciones no se repitió el recorrido integral de escritura. Actualmente no hay una base de datos aislada para repetirlo.
 - Los scripts SQL están disponibles para una instalación nueva. Su ejecución integral en una base aislada queda pendiente.
 - La organización de las capturas queda pendiente.
