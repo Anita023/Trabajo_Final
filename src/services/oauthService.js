@@ -376,16 +376,18 @@ async function verificarCorreoOAuth(datos = {}) {
 // Intercambia el código temporal por un token JWT.
 async function intercambiarCodigo(datos = {}) {
 
-    const { code, verificador } = datos || {};
+    const { codigo, code, verificador } = datos || {};
+    const codigoTemporal = codigo ?? code;
 
     // Validamos el formato del código temporal.
     if (
-        typeof code !== 'string' ||
-        !/^[a-f0-9]{64}$/.test(code)
+        (codigo !== undefined && code !== undefined && codigo !== code) ||
+        typeof codigoTemporal !== 'string' ||
+        !/^[a-f0-9]{64}$/.test(codigoTemporal)
     ) {
         throw new AppError(
             'Código OAuth inválido',
-            400
+            401
         );
     }
 
@@ -393,7 +395,7 @@ async function intercambiarCodigo(datos = {}) {
     const cuenta = await sql.begin(async (db) => {
 
         const registro = await oauthRepository.consumirCodigoOAuth(
-            hashCodigo(code),
+            hashCodigo(codigoTemporal),
             hashVerificador(verificador),
             db
         );
@@ -401,7 +403,7 @@ async function intercambiarCodigo(datos = {}) {
         if (!registro) {
             throw new AppError(
                 'Código OAuth inválido, expirado o utilizado',
-                400
+                401
             );
         }
 

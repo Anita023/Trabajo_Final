@@ -149,7 +149,7 @@ test('el límite OAuth mantiene HTTP 429 y el formato uniforme', async t => {
     const datos = { cuerpo: '{"code":"oauth-privado"}' };
     // El formato inválido se rechaza antes de consultar la base de datos.
     for (let intento = 0; intento < 20; intento++) {
-        comprobar(await enviar('POST', ruta, datos), 400, 'Código OAuth inválido', ruta, 'POST');
+        comprobar(await enviar('POST', ruta, datos), 401, 'Código OAuth inválido', ruta, 'POST');
     }
     comprobar(await enviar('POST', ruta, datos), 429,
         'Demasiados intentos de verificación', ruta, 'POST');
