@@ -47,27 +47,46 @@ function obtenerEstrategia(proveedor) {
     }
 }
 
+const diagnosticosPersistencia = new Map([
+    ['42P01', 'tabla_no_disponible'],
+    ['42703', 'columna_no_disponible'],
+    ['42501', 'permisos_insuficientes'],
+    ['28P01', 'autenticacion_base_datos'],
+    ['3F000', 'esquema_no_disponible'],
+    ['CONNECT_TIMEOUT', 'tiempo_conexion'],
+    ['ECONNREFUSED', 'conexion_rechazada'],
+    ['ENOTFOUND', 'host_no_resuelto'],
+    ['ETIMEDOUT', 'tiempo_conexion']
+]);
+
 // Inicia el proceso de autenticación OAuth.
 async function iniciarOAuth(proveedor, consulta) {
     const retorno = leerInicio(consulta);
-    destinoAutorizado(retorno.plataforma);
+    let etapa = 'destino_retorno';
+    try {
+        destinoAutorizado(retorno.plataforma);
 
-    const estrategia = obtenerEstrategia(proveedor);
+        etapa = 'configuracion_proveedor';
+        const estrategia = obtenerEstrategia(proveedor);
 
-    // Generamos un estado aleatorio.
-    const state = generarCodigoOAuth();
+        etapa = 'generacion_estado';
+        const state = generarCodigoOAuth();
 
-    // Guardamos el estado temporal en PostgreSQL.
-    await oauthRepository.crearEstado(
-        state,
-        proveedor,
-        retorno
-    );
+        etapa = 'persistencia_estado';
+        await oauthRepository.crearEstado(state, proveedor, retorno);
 
-    return {
-        url: estrategia.generarUrl(state),
-        state
-    };
+        etapa = 'url_autorizacion';
+        return { url: estrategia.generarUrl(state), state };
+    } catch (error) {
+        if (!(error instanceof AppError) || error.status >= 500) {
+            const motivo = etapa === 'persistencia_estado'
+                ? diagnosticosPersistencia.get(error?.code) ?? 'error_persistencia'
+                : 'error_interno';
+            // El registro solo contiene etiquetas fijas. El middleware conserva la respuesta HTTP.
+            console.error(JSON.stringify({ evento: 'inicio_oauth_fallido', proveedor, etapa, motivo }));
+        }
+        throw error;
+    }
 }
 
 // Recupera o vincula una cuenta con una identidad OAuth.

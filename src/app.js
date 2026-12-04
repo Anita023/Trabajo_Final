@@ -21,6 +21,10 @@ const securityHeaders = require('./middlewares/securityHeaders');
 const registrarActividad = require('./middlewares/registrarActividad');
 
 const app = express();
+// El servicio web usa la entrada pública de Render con su balanceador inmediato.
+if (process.env.RENDER === 'true' && process.env.RENDER_SERVICE_TYPE === 'web') {
+    app.set('trust proxy', 1);
+}
 app.use(registrarActividad(['/api/auth']));
 app.disable('x-powered-by');
 
