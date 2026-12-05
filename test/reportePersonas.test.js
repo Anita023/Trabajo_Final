@@ -58,7 +58,7 @@ test('mantiene los datos personales y el perfil cuando faltan teléfonos', async
     const textos = await generarConGestion(t, [persona([], [perfil])]);
     for (const esperado of [
         '1. Persona Ejemplo', 'Fecha de nacimiento: 1995-07-20', 'Edad: 31 años',
-        'Ciudad: Ciudad Ejemplo', 'No tiene teléfonos registrados.',
+        'Ciudad: Ciudad Ejemplo', 'Sin registros',
         '- Comunidad Ejemplo: https://example.com/perfil'
     ]) {
         assert.ok(textos.includes(esperado), esperado);
@@ -67,7 +67,13 @@ test('mantiene los datos personales y el perfil cuando faltan teléfonos', async
 
 test('informa cuando faltan perfiles sociales', async t => {
     const textos = await generarConGestion(t, [persona([inactivo])]);
-    assert.ok(textos.includes('No tiene perfiles sociales registrados.'));
+    assert.ok(textos.includes('- +12025550102 (Fijo) | Estado: Inactivo'));
+    assert.equal(textos.filter(texto => texto === 'Sin registros').length, 1);
+});
+
+test('imprime Sin registros en ambas secciones vacías de una persona', async t => {
+    const textos = await generarConGestion(t, [persona()]);
+    assert.equal(textos.filter(texto => texto === 'Sin registros').length, 2);
 });
 
 test('genera un reporte vacío con encabezado y numeración', async t => {

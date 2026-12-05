@@ -129,7 +129,7 @@ class GeneradorPDF {
             .fillColor('#000000');
 
         if (telefonos.length === 0) {
-            doc.text('No tiene teléfonos registrados.');
+            doc.text('Sin registros');
             return;
         }
 
@@ -160,7 +160,7 @@ class GeneradorPDF {
 
         if (perfiles.length === 0) {
 
-            doc.text('No tiene perfiles sociales registrados.');
+            doc.text('Sin registros');
 
             return;
         }
