@@ -46,3 +46,50 @@ for (const [caso, password] of casosInvalidos) {
         });
     });
 }
+
+const correoLimite = 'a'.repeat(64) + '@' + 'b'.repeat(63) + '.' + 'c'.repeat(17) + '.com';
+const nombreLimite = '\u{10400}'.repeat(100);
+const passwordValida = 'Ejemplo1';
+
+test('acepta un nombre de 100 caracteres Unicode después de recortar espacios', () => {
+    const registro = validarRegistro({ ...cuenta, nombre: ' ' + nombreLimite + ' ', password: passwordValida });
+    assert.equal(registro.nombre, nombreLimite);
+});
+
+test('acepta un correo de 150 caracteres después de normalizarlo', () => {
+    assert.equal(correoLimite.length, 150);
+    const registro = validarRegistro({ ...cuenta, correo: ' ' + correoLimite.toUpperCase() + ' ', password: passwordValida });
+    assert.equal(registro.correo, correoLimite);
+});
+
+for (const [campo, valor, mensaje] of [
+    ['nombre', nombreLimite + 'A', 'El nombre no puede superar los 100 caracteres'],
+    ['correo', correoLimite.replace('.com', 'c.com'), 'El correo no puede superar los 150 caracteres']
+]) {
+    test('el registro rechaza con HTTP 400 un campo demasiado largo: ' + campo, async t => {
+        const cuentas = require('../src/repositories/cuentaRepository');
+        const buscarCuenta = t.mock.method(cuentas, 'buscarPorCorreo', async () => {
+            assert.fail('El registro inválido no debe consultar la base de datos');
+        });
+        const req = { body: { ...cuenta, password: passwordValida, [campo]: valor } };
+        const res = {
+            status(codigo) {
+                this.codigo = codigo;
+                return this;
+            },
+            json(datos) {
+                this.datos = datos;
+                return this;
+            }
+        };
+
+        await registrar(req, res, error => errorHandler(error, req, res));
+
+        assert.equal(buscarCuenta.mock.callCount(), 0);
+        assert.equal(res.codigo, 400);
+        assert.deepEqual(res.datos, {
+            error: 'Datos inválidos',
+            detalles: [{ campo, mensaje }]
+        });
+    });
+}

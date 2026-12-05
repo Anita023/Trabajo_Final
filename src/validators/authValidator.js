@@ -23,14 +23,24 @@ function validarRegistro(datos = {}) {
     const detalles = [];
 
     const correo = validarCorreo(datos.correo);
+    const nombre = typeof datos.nombre === 'string' ? datos.nombre.trim() : '';
 
-    if (
-        typeof datos.nombre !== 'string' ||
-        !datos.nombre.trim()
-    ) {
+    if ([...correo].length > 150) {
+        detalles.push({
+            campo: 'correo',
+            mensaje: 'El correo no puede superar los 150 caracteres'
+        });
+    }
+
+    if (!nombre) {
         detalles.push({
             campo: 'nombre',
             mensaje: 'El nombre es obligatorio'
+        });
+    } else if ([...nombre].length > 100) {
+        detalles.push({
+            campo: 'nombre',
+            mensaje: 'El nombre no puede superar los 100 caracteres'
         });
     }
 
@@ -54,7 +64,7 @@ function validarRegistro(datos = {}) {
 
     return {
         correo,
-        nombre: datos.nombre.trim(),
+        nombre,
         password: datos.password
     };
 }
