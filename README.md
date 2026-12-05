@@ -338,6 +338,8 @@ Todas las rutas siguientes están protegidas por JWT:
 5. `POST /api/auth/login` valida las credenciales y bloquea el acceso si el correo aún no está verificado.
 6. El login devuelve un JWT firmado con HS256, con los claims `id`, `correo` y `exp` (vencimiento). `GET /api/auth/perfil`, gestión y reportes lo validan.
 
+En el registro, Autenticación valida antes de persistir que el nombre normalizado tenga hasta 100 caracteres y el correo normalizado hasta 150. Si un campo supera el límite, responde HTTP `400` con el detalle correspondiente.
+
 Los códigos de verificación del registro se guardan como HMAC-SHA256, vencen a los 15 minutos y tienen un máximo de cinco intentos. El reenvío invalida los códigos anteriores. Los mensajes de reenvío no revelan si una cuenta existe.
 
 El envío de correo se hace después de crear la cuenta y guardar el hash del código. Si falla el envío por EmailJS, el servicio responde `503` y registra el estado HTTP de la solicitud. La cuenta queda pendiente y puede solicitar un nuevo código mediante el endpoint de reenvío. La plantilla de EmailJS recibe `to_email`, `nombre` y `codigo`; configura `to_email` como destinatario de la plantilla y usa los otros campos para personalizar el mensaje.
@@ -415,9 +417,13 @@ No se atribuyen patrones como Singleton o Facade porque no son necesarios para e
 
 PDFKit genera un PDF tamaño A4 que incluye fecha en zona `America/Bogota`, solicitante, total de personas activas, datos personales y perfiles sociales. Para cada persona activa incluye sus teléfonos activos e inactivos con número, tipo y estado explícito. El documento agrega páginas y numeración cuando corresponde; si no hay personas activas muestra un mensaje. El nombre entregado sigue el formato `reporte_personas_AAAA-MM-DD.pdf`. La descarga establece `Content-Type: application/pdf`, `Content-Disposition: attachment` y `Cache-Control: no-store`.
 
-El generador muestra un mensaje cuando una persona carece de teléfonos o perfiles. La consulta a gestión conserva la selección de personas activas. El servicio de reportes no mantiene una base de datos propia.
+El generador muestra «Sin registros» en cada sección vacía de teléfonos o perfiles sociales. La consulta a gestión conserva la selección de personas activas. El servicio de reportes no mantiene una base de datos propia.
+
+En el frontend web, abre **Informes PDF** y pulsa **Generar y descargar PDF**. El navegador guarda el archivo en Descargas. La descarga está respaldada por la [captura 07](docs/evidencias/07-reportes-descarga-pdf-web.png).
 
 El PDF de ejemplo usa seis personas ficticias y muestra teléfonos activos e inactivos, perfiles sociales y numeración en dos páginas. [Ver PDF de ejemplo](docs/reporte_ejemplo.pdf)
+
+La captura 07 respalda la descarga desde la aplicación desplegada. La copia del PDF de producción queda pendiente hasta disponer de un archivo cuyo contenido sea íntegramente ficticio. [Índice de evidencias](docs/evidencias/README.md)
 
 ## 18. Integración con el frontend React Native
 
@@ -451,7 +457,7 @@ La variante heredada solo se documenta para desarrollo local. Requiere `NODE_ENV
 
 ### Demostración académica con navegador y Postman
 
-Para un entorno local aislado, configura `OAUTH_MODO_ACADEMICO=true`, `APP_REDIRECT_URL=http://localhost:3001/api/auth/oauth/resultado` y conserva `OAUTH_ALLOW_LEGACY_POSTMAN=false`. En un despliegue autorizado, conserva el modo legado deshabilitado y usa exactamente `https://personal-autenticacion.onrender.com/api/auth/oauth/resultado` como `APP_REDIRECT_URL`. Las pruebas reales en producción quedan suspendidas mientras persista la advertencia de seguridad de Chrome.
+Para un entorno local aislado, configura `OAUTH_MODO_ACADEMICO=true`, `APP_REDIRECT_URL=http://localhost:3001/api/auth/oauth/resultado` y conserva `OAUTH_ALLOW_LEGACY_POSTMAN=false`. En un despliegue autorizado, conserva el modo legado deshabilitado y usa exactamente `https://personal-autenticacion.onrender.com/api/auth/oauth/resultado` como `APP_REDIRECT_URL`. Si el navegador muestra una advertencia de seguridad, detén la prueba.
 
 1. Genera un par PKCE para un solo intento en PowerShell. La terminal muestra únicamente la URL de inicio con el desafío.
 
@@ -489,13 +495,13 @@ El modo académico se configuró en Render, según la confirmación de la autora
 - `APP_REDIRECT_URL=https://personal-autenticacion.onrender.com/api/auth/oauth/resultado`
 - `OAUTH_ALLOW_LEGACY_POSTMAN=false`
 
-El commit `b71cccd` de `srv-autenticacion` coincide con la rama remota y obtuvo 45 pruebas automatizadas aprobadas. El despliegue fue reportado como exitoso y el 4 de diciembre de 2026 el endpoint de disponibilidad respondió HTTP `200`. Esta respuesta no identifica el commit activo ni confirma el recorrido OAuth real.
+GitHub publica `c1161ce` en `srv-autenticacion` y `c5241cf` en `srv-reportes`. La disponibilidad HTTP registrada el 4 de diciembre de 2026 confirma que Autenticación respondió. El SHA activo en Render y los recorridos OAuth reales requieren comprobaciones independientes.
 
 ### Vercel: frontend
 
 Conecta el repositorio `Anita023/frontend-personal`, rama `main`, y configura las variables `EXPO_PUBLIC_*` con las URLs de producción. El proyecto tiene `npm run build` para `expo export --platform all`; verifica en Vercel que la salida web (`dist`) y las reglas de `vercel.json` correspondan a la configuración del proyecto. El archivo de rewrites estático conserva los recursos exportados de Expo y permite resolver las rutas de la app al acceder directamente o actualizar el navegador.
 
-No actives OAuth en producción hasta validar configuración de proveedores, callbacks y retorno real desde la web/app. Mantén OAuth sin probar mientras persista la advertencia de seguridad de Chrome.
+Antes de habilitar el acceso con cada proveedor en producción, valida sus callbacks y el recorrido en las plataformas correspondientes. Detén la prueba si el navegador muestra una advertencia de seguridad.
 
 ## 21. Enlaces de los servicios publicados
 
@@ -510,16 +516,18 @@ No actives OAuth en producción hasta validar configuración de proveedores, cal
 
 ## 22. Resultados reales de las pruebas realizadas
 
+Los resultados corresponden a ejecuciones anteriores. Las 94 pruebas automatizadas y las 21 comprobaciones funcionales se presentan por separado de la prueba manual reportada de Google OAuth.
+
 | Grupo | Aprobadas | Alcance |
 |---|---:|---|
-| Autenticación | 45 | Registro, errores, sesión, seguridad, proxy y retorno académico OAuth con datos ficticios o mocks. |
+| Autenticación | 49 | Registro, errores, sesión, seguridad, proxy y retorno académico OAuth con datos ficticios o mocks. |
 | Gestión | 12 | Errores, JWT y CORS con pruebas HTTP locales. |
-| Reportes | 25 | Contenido y paginación del PDF, fallos de gestión y CORS. |
+| Reportes | 26 | Contenido y paginación del PDF, fallos de gestión y CORS. |
 | Frontend | 7 | Validación del formulario y compatibilidad del inicio de sesión. |
-| **Total automatizadas** | **89** | Suites de Node.js. |
+| **Total automatizadas** | **94** | Suites de Node.js. |
 | Funcionales web | 10 | Comprobaciones manuales aprobadas. |
 | Funcionales Android | 11 | Comprobaciones aprobadas mediante Expo Go, con OAuth deshabilitado. |
-| **Total acumulado** | **110** | 89 automatizadas y 21 funcionales. |
+| **Total acumulado** | **115** | 94 automatizadas y 21 funcionales. |
 
 Las suites de los tres servicios se ejecutan con `npm.cmd test`. En el frontend, la suite se ejecuta con `node --test test/validacionAuth.test.mjs`.
 
@@ -527,12 +535,13 @@ La comprobación pública del paso 58.1 obtuvo HTTP 200 en los GET de estado y e
 
 ## 23. Limitaciones y pruebas pendientes
 
-- OAuth real en producción sigue pendiente por la advertencia de seguridad de Chrome. Se envió una solicitud de revisión a Google y su resolución sigue sin confirmarse. Mantén suspendidas las pruebas con proveedores mientras persista la advertencia.
+- **Google OAuth:** el inicio de sesión funcionó según la prueba manual reportada. Falta una evidencia publicable de ese recorrido. La prueba reportada no confirma el estado de la revisión de seguridad de Google.
+- **Facebook OAuth:** el flujo está implementado. La validación integral en producción sigue pendiente por las restricciones de Meta.
 - OAuth en Android requiere una development build. Las comprobaciones de Expo Go se realizaron con OAuth deshabilitado.
 - El retorno académico mediante `APP_REDIRECT_URL` está implementado, probado con simulaciones y configurado en Render. Su recorrido completo con proveedores reales continúa pendiente.
 - El registro y las operaciones de escritura se probaron anteriormente. Después de las últimas correcciones no se repitió el recorrido integral de escritura. Actualmente no hay una base de datos aislada para repetirlo.
 - Los scripts SQL están disponibles para una instalación nueva. Su ejecución integral en una base aislada queda pendiente.
-- La organización de las capturas queda pendiente.
+- El [índice de las 18 evidencias seleccionadas](docs/evidencias/README.md) explica qué respalda cada captura y qué validaciones siguen sin captura publicable.
 - Una auditoría anterior del frontend registró tres hallazgos moderados transitivos asociados a Expo y `minimatch`. Su estado actual no se volvió a comprobar.
 
 ## 24. Autoría y conclusiones
